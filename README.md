@@ -1,48 +1,55 @@
-# la-vaca-web
+# La Vaca — Frontend
 
-This template should help get you started developing with Vue 3 in Vite.
+Aplicación web para juntar dinero entre varios participantes, construida con **Atomic Design** y **Screaming Architecture**.
 
-## Recommended IDE Setup
+## Stack Tecnológico
 
-[VS Code](https://code.visualstudio.com/) + [Vue (Official)](https://marketplace.visualstudio.com/items?itemName=Vue.volar) (and disable Vetur).
+- **Framework:** Vue 3 (`<script setup lang="ts">`)
+- **Lenguaje:** TypeScript
+- **Estilos:** SCSS (tokens de diseño propios, sin librerías externas de componentes)
+- **Enrutamiento:** Vue Router
+- **Empaquetador:** Vite
 
-## Recommended Browser Setup
+## Estructura del Proyecto
 
-- Chromium-based browsers (Chrome, Edge, Brave, etc.):
-  - [Vue.js devtools](https://chromewebstore.google.com/detail/vuejs-devtools/nhdogjmejiglipccpnnnanhbledajbpd)
-  - [Turn on Custom Object Formatter in Chrome DevTools](http://bit.ly/object-formatters)
-- Firefox:
-  - [Vue.js devtools](https://addons.mozilla.org/en-US/firefox/addon/vue-js-devtools/)
-  - [Turn on Custom Object Formatter in Firefox DevTools](https://fxdx.dev/firefox-devtools-custom-object-formatters/)
+```text
+src/
+├── styles/            # Base de estilos: tokens.scss, reset.scss, utilities.scss, main.scss
+├── design-system/     # Sistema de diseño propio (Atomic Design)
+│   ├── atoms/         # BaseButton, BaseInput, BaseLabel, BaseBadge, ProgressBar, BaseChip
+│   ├── molecules/     # FormField, VacaProgress, MemberChip
+│   ├── organisms/     # (En progreso) Navbar, VacaCard, VacaList, LoginForm
+│   └── templates/     # (En progreso) AuthLayout, DashboardLayout
+├── modules/           # Screaming Architecture por dominio (auth, vacas, aportes, perfil)
+└── core/              # Configuración global, rutas y conexión con API
+```
 
-## Type Support for `.vue` Imports in TS
+## Integrantes y Distribución de Trabajo
 
-TypeScript cannot handle type information for `.vue` imports by default, so we replace the `tsc` CLI with `vue-tsc` for type checking. In editors, we need [Volar](https://marketplace.visualstudio.com/items?itemName=Vue.volar) to make the TypeScript language service aware of `.vue` types.
+| Integrante | Cuenta GitHub | Responsabilidad |
+|---|---|---|
+| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `vacas` y `aportes` |
+| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `perfil` |
 
-## Customize configuration
+## Módulos y Pantallas (Planificados)
 
-See [Vite Configuration Reference](https://vite.dev/config/).
+- `auth`: Inicio de sesión y registro
+- `vacas`: Lista de vacas, detalle de vaca y creación de nueva vaca
+- `aportes`: Registro e historial de aportes
+- `perfil`: Datos y configuración de usuario
 
-## Project Setup
+## Comandos de Desarrollo
 
 ```sh
+# Instalar dependencias
 npm install
-```
 
-### Compile and Hot-Reload for Development
-
-```sh
+# Servidor de desarrollo
 npm run dev
-```
 
-### Type-Check, Compile and Minify for Production
-
-```sh
+# Verificación de tipos y compilación de producción
 npm run build
-```
 
-### Lint with [ESLint](https://eslint.org/)
-
-```sh
+# Linter (oxlint + eslint)
 npm run lint
 ```
