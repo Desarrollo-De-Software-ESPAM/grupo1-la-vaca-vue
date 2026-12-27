@@ -1,0 +1,6 @@
+export { default as BaseBadge } from './BaseBadge.vue'
+export { default as BaseButton } from './BaseButton.vue'
+export { default as BaseChip } from './BaseChip.vue'
+export { default as BaseInput } from './BaseInput.vue'
+export { default as BaseLabel } from './BaseLabel.vue'
+export { default as ProgressBar } from './ProgressBar.vue'
