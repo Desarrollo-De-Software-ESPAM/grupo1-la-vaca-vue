@@ -28,15 +28,20 @@ src/
 
 | Integrante | Cuenta GitHub | Responsabilidad |
 |---|---|---|
-| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `vacas` y `aportes` |
-| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `perfil` |
+| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `pools` (vacas) y `contributions` (aportes) |
+| Alex Vázquez | `Winnova26EC` | Organismos (`Navbar`, `PoolCard`, `PoolList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `landing`, `auth` y `profile` |
 
-## Módulos y Pantallas (Planificados)
+## Módulos y Pantallas
 
-- `auth`: Inicio de sesión y registro
-- `vacas`: Lista de vacas, detalle de vaca y creación de nueva vaca
-- `aportes`: Registro e historial de aportes
-- `perfil`: Datos y configuración de usuario
+- `landing`: Pantalla de inicio (`/`)
+- `auth`: Inicio de sesión (`/login`) y registro (`/register`)
+- `profile`: Datos y configuración de usuario (`/profile`)
+- `pools` (vacas): Lista de vacas, detalle de vaca y creación de nueva vaca
+- `contributions` (aportes): Registro e historial de aportes
+
+## Empaquetado (.zip)
+
+Al generar el archivo `.zip` para entrega, excluir **`node_modules/`**, **`dist/`** y archivos temporales.
 
 ## Comandos de Desarrollo
 
