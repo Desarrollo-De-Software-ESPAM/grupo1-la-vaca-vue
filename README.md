@@ -20,7 +20,7 @@ src/
 │   ├── molecules/     # FormField, VacaProgress, MemberChip
 │   ├── organisms/     # (En progreso) Navbar, VacaCard, VacaList, LoginForm
 │   └── templates/     # (En progreso) AuthLayout, DashboardLayout
-├── modules/           # Screaming Architecture por dominio (auth, vacas, aportes, perfil)
+├── modules/           # Screaming Architecture por dominio (auth, pools, contributions, profile)
 └── core/              # Configuración global, rutas y conexión con API
 ```
 
@@ -28,15 +28,19 @@ src/
 
 | Integrante | Cuenta GitHub | Responsabilidad |
 |---|---|---|
-| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `vacas` y `aportes` |
-| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `perfil` |
+| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `pools` y `contributions` |
+| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `profile` |
 
-## Módulos y Pantallas (Planificados)
+## Módulos y Pantallas
 
-- `auth`: Inicio de sesión y registro
-- `vacas`: Lista de vacas, detalle de vaca y creación de nueva vaca
-- `aportes`: Registro e historial de aportes
-- `perfil`: Datos y configuración de usuario
+- `pools` ✅:
+  - `PoolListPage` (`/pools`) — Listado de vacas
+  - `PoolCreatePage` (`/pools/new`) — Crear nueva vaca
+  - `PoolDetailPage` (`/pools/:id`) — Detalle de vaca y aportes recientes
+- `contributions` ✅:
+  - `ContributionCreatePage` (`/pools/:id/contribute`) — Registrar aporte
+- `auth` *(pendiente)*: Inicio de sesión y registro
+- `profile` *(pendiente)*: Datos y configuración de usuario
 
 ## Comandos de Desarrollo
 
