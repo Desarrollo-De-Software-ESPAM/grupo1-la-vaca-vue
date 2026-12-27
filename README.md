@@ -18,9 +18,9 @@ src/
 ├── design-system/     # Sistema de diseño propio (Atomic Design)
 │   ├── atoms/         # BaseButton, BaseInput, BaseLabel, BaseBadge, ProgressBar, BaseChip
 │   ├── molecules/     # FormField, VacaProgress, MemberChip
-│   ├── organisms/     # (En progreso) Navbar, VacaCard, VacaList, LoginForm
-│   └── templates/     # (En progreso) AuthLayout, DashboardLayout
-├── modules/           # Screaming Architecture por dominio (auth, vacas, aportes, perfil)
+│   ├── organisms/     # Navbar, LoginForm
+│   └── templates/     # AuthLayout, DashboardLayout
+├── modules/           # Screaming Architecture por dominio (auth, profile, pools/vacas, contributions/aportes)
 └── core/              # Configuración global, rutas y conexión con API
 ```
 
@@ -28,15 +28,15 @@ src/
 
 | Integrante | Cuenta GitHub | Responsabilidad |
 |---|---|---|
-| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `vacas` y `aportes` |
-| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `perfil` |
+| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `vacas` (`pools`) y `aportes` (`contributions`) |
+| Alex Vázquez | `Winnova26EC` | Organismos (`Navbar`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `profile` |
 
-## Módulos y Pantallas (Planificados)
+## Módulos y Pantallas
 
-- `auth`: Inicio de sesión y registro
-- `vacas`: Lista de vacas, detalle de vaca y creación de nueva vaca
-- `aportes`: Registro e historial de aportes
-- `perfil`: Datos y configuración de usuario
+- `auth`: Inicio de sesión (`/login`) y registro (`/register`)
+- `profile`: Perfil y edición de datos del usuario (`/profile`)
+- `pools` (vacas): Lista de vacas, detalle de vaca y creación de nueva vaca *(en rama de integración)*
+- `contributions` (aportes): Registro e historial de aportes *(en rama de integración)*
 
 ## Comandos de Desarrollo
 
