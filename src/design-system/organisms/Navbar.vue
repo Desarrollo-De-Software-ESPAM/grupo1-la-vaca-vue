@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { BaseButton } from '../atoms'
 
+defineOptions({ name: 'AppNavbar' })
+
 export interface NavbarLink {
   label: string
   to: string
