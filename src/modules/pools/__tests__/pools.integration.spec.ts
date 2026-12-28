@@ -4,6 +4,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { poolsRoutes } from '../pools.routes'
 import { contributionsRoutes } from '@/modules/contributions/contributions.routes'
 import type { BackendGoalDto } from '../models/pool.model'
+import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
 import PoolListPage from '../pages/PoolListPage.vue'
 import PoolDetailPage from '../pages/PoolDetailPage.vue'
@@ -99,6 +100,50 @@ describe('Pools pages integration', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
+  })
+
+  it('PoolInviteActions renders WhatsApp, mailto, and copies share link', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText },
+      configurable: true,
+    })
+
+    const wrapper = mount(PoolInviteActions, {
+      props: { poolId: 'goal-1', poolName: 'Pizza Viernes' },
+    })
+
+    const links = wrapper.findAll('a')
+    expect(links[0]?.attributes('href')).toContain('https://wa.me/?text=')
+    expect(links[0]?.attributes('href')).toContain('Pizza%20Viernes')
+    expect(links[1]?.attributes('href')).toContain('mailto:?subject=')
+
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Copiar enlace'))
+      ?.trigger('click')
+    await flushPromises()
+    expect(writeText).toHaveBeenCalledTimes(1)
+    expect(wrapper.text()).toContain('¡Enlace copiado!')
+
+    writeText.mockRejectedValueOnce(new Error('denied'))
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('¡Enlace copiado!'))
+      ?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('No se pudo copiar el enlace.')
+
+    Object.defineProperty(navigator, 'clipboard', {
+      value: undefined,
+      configurable: true,
+    })
+    await wrapper
+      .findAll('button')
+      .find((b) => b.text().includes('Copiar enlace'))
+      ?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('No se pudo copiar automáticamente.')
   })
 
   it('PoolListPage renders API goals, empty state, error state, and navigates', async () => {

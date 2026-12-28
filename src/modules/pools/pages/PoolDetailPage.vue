@@ -9,6 +9,7 @@ import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import type { Contribution } from '@/modules/contributions/models/contribution.model'
 import { getContributionsByPool } from '@/modules/contributions/services/contributions.service'
+import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
 import type { Pool } from '../models/pool.model'
 import { getPoolById } from '../services/pools.service'
@@ -85,6 +86,8 @@ function goToContribute(): void {
             </BaseButton>
           </template>
         </PoolSummary>
+
+        <PoolInviteActions :pool-id="pool.id" :pool-name="pool.name" />
 
         <section class="pool-detail-page__contributions">
           <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
