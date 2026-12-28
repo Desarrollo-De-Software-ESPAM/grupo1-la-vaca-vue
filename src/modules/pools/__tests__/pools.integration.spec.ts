@@ -91,6 +91,22 @@ describe('PoolSummary', () => {
       },
     })
     expect(active.text()).toContain('Activa')
+
+    const closed = mount(PoolSummary, {
+      props: {
+        pool: {
+          id: '4',
+          name: 'Paseo cerrado',
+          description: 'Desc',
+          goalAmount: 100,
+          collectedAmount: 60,
+          contributionsCount: 2,
+          status: 'closed',
+          createdAt: '2026-12-01T00:00:00Z',
+        },
+      },
+    })
+    expect(closed.text()).toContain('Cerrada')
   })
 })
 
@@ -1077,6 +1093,132 @@ describe('Pools pages integration', () => {
     await flushPromises()
     expect(blockedWrapper.text()).toContain('No puedes editar esta vaca')
 
+    await logout()
+    clearNotifications()
+  })
+
+  it('PoolDetailPage groups Editar and Cerrar vaca in ActionToolbar and closes logically', async () => {
+    const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
+    await logout()
+    clearNotifications()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-owner',
+        user: {
+          id: sampleGoal.userId,
+          name: 'Owner User',
+          firstName: 'Owner',
+          lastName: 'User',
+          identificationNumber: '123456',
+          email: 'owner@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 20,
+            remainingAmount: 30,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 20,
+            remainingAmount: 30,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}`)
+    await router.isReady()
+
+    const wrapper = mount(PoolDetailPage, {
+      global: { plugins: [router] },
+      attachTo: document.body,
+    })
+    await flushPromises()
+
+    const toolbar = wrapper.get('[role="toolbar"]')
+    expect(toolbar.text()).toContain('Volver a mis vacas')
+    expect(toolbar.text()).toContain('Editar')
+    expect(toolbar.text()).toContain('Cerrar vaca')
+    expect(wrapper.find('.pool-summary__footer').text()).not.toContain('Editar')
+
+    // Open and cancel dialog
+    await toolbar.findAll('button').find((b) => b.text() === 'Cerrar vaca')?.trigger('click')
+    await flushPromises()
+    let dialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
+    expect(dialog).not.toBeNull()
+    dialog!.querySelectorAll<HTMLButtonElement>('button')[0]?.click()
+    await flushPromises()
+    expect(document.body.querySelector('[role="alertdialog"]')).toBeNull()
+
+    // Error on close shows error toast
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Close forbidden' }), {
+        status: 403,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    await toolbar.findAll('button').find((b) => b.text() === 'Cerrar vaca')?.trigger('click')
+    await flushPromises()
+    dialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
+    expect(dialog).not.toBeNull()
+    dialog!.querySelectorAll<HTMLButtonElement>('button')[1]?.click()
+    await flushPromises()
+    expect(notifications.value.some((n) => n.message.includes('Close forbidden'))).toBe(true)
+
+    // Success on close updates pool status to closed and keeps collected amount
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ ...sampleGoal, status: 'closed' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    dialog = document.body.querySelector<HTMLElement>('[role="alertdialog"]')
+    expect(dialog).not.toBeNull()
+    dialog!.querySelectorAll<HTMLButtonElement>('button')[1]?.click()
+    await flushPromises()
+    expect(notifications.value.some((n) => n.message.includes('Vaca cerrada'))).toBe(true)
+    expect(wrapper.text()).toContain('Cerrada')
+    expect(wrapper.text()).toContain('$20')
+    expect(wrapper.get('[role="toolbar"]').text()).not.toContain('Editar')
+    expect(wrapper.get('[role="toolbar"]').text()).not.toContain('Cerrar vaca')
+    expect(wrapper.find('.pool-summary__footer').text()).not.toContain('Registrar aporte')
+
+    wrapper.unmount()
     await logout()
     clearNotifications()
   })

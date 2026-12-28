@@ -37,6 +37,16 @@ describe('BaseButton', () => {
     expect(wrapper.find('.base-button__spinner').exists()).toBe(true)
     expect(btn.classes()).toContain('base-button--loading')
   })
+
+  it('supports danger variant for destructive actions', () => {
+    const wrapper = mount(BaseButton, {
+      props: { variant: 'danger', size: 'sm' },
+      slots: { default: 'Eliminar' },
+    })
+    const btn = wrapper.get('button')
+    expect(btn.classes()).toContain('base-button--danger')
+    expect(btn.classes()).toContain('base-button--sm')
+  })
 })
 
 describe('BaseInput', () => {

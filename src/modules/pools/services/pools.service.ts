@@ -125,6 +125,14 @@ export async function updatePool(id: string, dto: UpdatePoolDto): Promise<Pool> 
 }
 
 /**
+ * Closes a pool logically via `PATCH /api/goals/:id/close`.
+ */
+export async function closePool(id: string): Promise<Pool> {
+  const closed = await httpClient.patch<BackendGoalDto>(`/goals/${id}/close`)
+  return mapGoalToPool(closed)
+}
+
+/**
  * Fetches members belonging to a pool via `GET /api/goals/:id/members`.
  */
 export async function getPoolMembers(poolId: string): Promise<PoolMember[]> {
@@ -139,12 +147,4 @@ export async function joinPoolByInviteCode(inviteCode: string): Promise<Pool> {
     inviteCode: inviteCode.trim().toLowerCase(),
   })
   return mapGoalToPool(response.goal)
-}
-
-/**
- * Kept as a no-op until the contributions module is migrated to the backend API in the next step.
- */
-export function addCollectedAmount(_poolId: string, _amount: number): void {
-  void _poolId
-  void _amount
 }

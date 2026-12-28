@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount } from '@vue/test-utils'
-import { FormField, MemberChip, VacaProgress } from '../index'
+import { ActionToolbar, FormField, MemberChip, VacaProgress } from '../index'
 
 describe('FormField', () => {
   it('renders label, input, hint and forwards update:modelValue', async () => {
@@ -69,5 +69,22 @@ describe('MemberChip', () => {
     expect(wrapper.text()).toContain('+$10')
     expect(wrapper.text()).toContain('Mateo')
     expect(wrapper.text()).toContain('aportó')
+  })
+})
+
+describe('ActionToolbar', () => {
+  it('renders leading and trailing slots with accessible toolbar role', () => {
+    const wrapper = mount(ActionToolbar, {
+      props: { ariaLabel: 'Acciones de la vaca' },
+      slots: {
+        leading: '<button type="button">Volver</button>',
+        trailing: '<button type="button">Editar</button><button type="button">Eliminar</button>',
+      },
+    })
+    const toolbar = wrapper.get('[role="toolbar"]')
+    expect(toolbar.attributes('aria-label')).toBe('Acciones de la vaca')
+    expect(toolbar.find('.action-toolbar__leading').text()).toBe('Volver')
+    expect(toolbar.find('.action-toolbar__trailing').text()).toContain('Editar')
+    expect(toolbar.find('.action-toolbar__trailing').text()).toContain('Eliminar')
   })
 })
