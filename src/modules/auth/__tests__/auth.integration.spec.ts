@@ -6,6 +6,8 @@ import type { AuthApiResponse } from '../models/auth.model'
 import { logout } from '../services/auth.service'
 import LoginPage from '../pages/LoginPage.vue'
 import RegisterPage from '../pages/RegisterPage.vue'
+import ForgotPasswordPage from '../pages/ForgotPasswordPage.vue'
+import ResetPasswordPage from '../pages/ResetPasswordPage.vue'
 
 const mockAuthResponse: AuthApiResponse = {
   accessToken: 'jwt-integration-token',
@@ -142,5 +144,62 @@ describe('Auth pages integration', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/profile')
+  })
+
+  it('ForgotPasswordPage validates email and shows generic confirmation', async () => {
+    const router = makeRouter()
+    await router.push('/forgot-password')
+    await router.isReady()
+
+    const wrapper = mount(ForgotPasswordPage, { global: { plugins: [router] } })
+    await wrapper.get('#forgot-email').setValue('invalido')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('correo electrónico válido')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'OK' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    await wrapper.get('#forgot-email').setValue('ana@correo.com')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Si el correo existe')
+  })
+
+  it('ResetPasswordPage validates token/passwords and redirects to login on success', async () => {
+    const router = makeRouter()
+    await router.push('/reset-password')
+    await router.isReady()
+
+    const noTokenWrapper = mount(ResetPasswordPage, { global: { plugins: [router] } })
+    await noTokenWrapper.get('form').trigger('submit')
+    expect(noTokenWrapper.text()).toContain('no contiene un token válido')
+
+    await router.push(`/reset-password?token=${'a'.repeat(32)}`)
+    const wrapper = mount(ResetPasswordPage, { global: { plugins: [router] } })
+
+    await wrapper.get('#reset-password').setValue('short')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('al menos 8 caracteres')
+
+    await wrapper.get('#reset-password').setValue('NewStrongPass123')
+    await wrapper.get('#reset-password-confirm').setValue('DifferentPass123')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('no coinciden')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Password updated successfully' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    await wrapper.get('#reset-password-confirm').setValue('NewStrongPass123')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/login')
   })
 })

@@ -136,6 +136,31 @@ export async function fetchAuthenticatedUser(): Promise<AuthenticatedTokenPayloa
   return httpClient.get<AuthenticatedTokenPayload>('/auth/me')
 }
 
+/**
+ * Requests a password reset link via `POST /api/auth/forgot-password`.
+ */
+export async function requestPasswordReset(email: string): Promise<{ message: string }> {
+  return httpClient.post<{ message: string }>(
+    '/auth/forgot-password',
+    { email: email.trim().toLowerCase() },
+    { skipAuth: true },
+  )
+}
+
+/**
+ * Confirms a password reset via `POST /api/auth/reset-password`.
+ */
+export async function confirmPasswordReset(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  return httpClient.post<{ message: string }>(
+    '/auth/reset-password',
+    { token: token.trim(), newPassword },
+    { skipAuth: true },
+  )
+}
+
 export async function logout(): Promise<void> {
   persistSession(null)
 }

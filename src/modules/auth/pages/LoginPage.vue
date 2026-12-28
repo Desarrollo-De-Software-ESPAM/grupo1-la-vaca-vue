@@ -53,6 +53,12 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
 
     <LoginForm :loading="loading" :error-message="errorMessage" @submit="handleLogin" />
 
+    <p class="auth-page__forgot">
+      <RouterLink to="/forgot-password" class="auth-page__link">
+        ¿Olvidaste tu contraseña?
+      </RouterLink>
+    </p>
+
     <template #footer>
       <span>¿Aún no tienes cuenta? </span>
       <RouterLink to="/register" class="auth-page__link">Crear cuenta</RouterLink>
@@ -66,6 +72,12 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
 
 <style scoped lang="scss">
 .auth-page {
+  &__forgot {
+    margin-top: var(--space-3);
+    text-align: right;
+    font-size: var(--font-size-sm);
+  }
+
   &__link {
     color: var(--color-secondary);
     font-weight: var(--font-weight-semibold);
