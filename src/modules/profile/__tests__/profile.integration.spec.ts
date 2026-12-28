@@ -1,7 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { authRoutes } from '@/modules/auth/auth.routes'
 import { profileRoutes } from '../profile.routes'
 import { logout } from '@/modules/auth/services/auth.service'
 import ProfilePage from '../pages/ProfilePage.vue'
@@ -9,7 +8,11 @@ import ProfilePage from '../pages/ProfilePage.vue'
 function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: [...authRoutes, ...profileRoutes],
+    routes: [
+      ...profileRoutes,
+      { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
+      { path: '/register', name: 'register', component: { template: '<div>Register</div>' } },
+    ],
   })
 }
 

@@ -11,7 +11,13 @@ import PoolCreatePage from '../pages/PoolCreatePage.vue'
 function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: [...poolsRoutes, ...contributionsRoutes],
+    routes: [
+      ...poolsRoutes,
+      ...contributionsRoutes,
+      { path: '/', name: 'landing', component: { template: '<div>Home</div>' } },
+      { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
+      { path: '/profile', name: 'profile', component: { template: '<div>Profile</div>' } },
+    ],
   })
 }
 
@@ -79,7 +85,8 @@ describe('Pools pages integration', () => {
     expect(wrapper.text()).toContain('Mis vacas')
     expect(wrapper.text()).toContain('Pizza de viernes de estudio')
 
-    await wrapper.find('header button').trigger('click')
+    const createBtn = wrapper.findAll('button').find((b) => b.text().includes('Iniciar una vaca'))
+    await createBtn?.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/pools/new')
 

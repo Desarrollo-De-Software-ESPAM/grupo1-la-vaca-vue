@@ -4,12 +4,13 @@ import router from '../index'
 import App from '@/App.vue'
 
 describe('App router integration', () => {
-  it('registers all domain routes and redirects / to /pools', async () => {
+  it('registers all domain routes and renders LandingPage on /', async () => {
     await router.push('/')
     await router.isReady()
-    expect(router.currentRoute.value.path).toBe('/pools')
+    expect(router.currentRoute.value.path).toBe('/')
 
     const routePaths = router.getRoutes().map((r) => r.path)
+    expect(routePaths).toContain('/')
     expect(routePaths).toContain('/pools')
     expect(routePaths).toContain('/pools/new')
     expect(routePaths).toContain('/pools/:id')
@@ -20,6 +21,6 @@ describe('App router integration', () => {
 
     const wrapper = mount(App, { global: { plugins: [router] } })
     await flushPromises()
-    expect(wrapper.text()).toContain('Mis vacas')
+    expect(wrapper.text()).toContain('Hacer la vaca nunca fue tan fácil.')
   })
 })

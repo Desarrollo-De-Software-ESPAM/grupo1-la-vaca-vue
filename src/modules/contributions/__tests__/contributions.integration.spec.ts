@@ -1,14 +1,21 @@
 import { describe, expect, it } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { poolsRoutes } from '@/modules/pools/pools.routes'
 import { contributionsRoutes } from '../contributions.routes'
 import ContributionCreatePage from '../pages/ContributionCreatePage.vue'
 
 function makeRouter() {
   return createRouter({
     history: createMemoryHistory(),
-    routes: [...poolsRoutes, ...contributionsRoutes],
+    routes: [
+      ...contributionsRoutes,
+      { path: '/', name: 'landing', component: { template: '<div>Home</div>' } },
+      { path: '/pools', name: 'pools-list', component: { template: '<div>Pools</div>' } },
+      { path: '/pools/new', name: 'pools-create', component: { template: '<div>New</div>' } },
+      { path: '/pools/:id', name: 'pools-detail', component: { template: '<div>Detail</div>' } },
+      { path: '/login', name: 'login', component: { template: '<div>Login</div>' } },
+      { path: '/profile', name: 'profile', component: { template: '<div>Profile</div>' } },
+    ],
   })
 }
 
@@ -41,7 +48,8 @@ describe('ContributionCreatePage integration', () => {
 
     const wrapper = mount(ContributionCreatePage, { global: { plugins: [router] } })
     await flushPromises()
-    await wrapper.find('button').trigger('click')
+    const cancelBtn = wrapper.findAll('button').find((b) => b.text().includes('Cancelar'))
+    await cancelBtn?.trigger('click')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/pools/pool-1')
   })
