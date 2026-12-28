@@ -3,6 +3,9 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
+import { Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { DashboardLayout } from '@/design-system/templates'
 import type { Contribution } from '@/modules/contributions/models/contribution.model'
 import { getContributionsByPool } from '@/modules/contributions/services/contributions.service'
 import PoolSummary from '../components/PoolSummary.vue'
@@ -11,6 +14,12 @@ import { getPoolById } from '../services/pools.service'
 
 const route = useRoute()
 const router = useRouter()
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Mis vacas', to: '/pools' },
+  { label: 'Perfil', to: '/profile' },
+]
 
 const pool = ref<Pool | undefined>(undefined)
 const contributions = ref<Contribution[]>([])
@@ -36,45 +45,59 @@ function goToContribute(): void {
 </script>
 
 <template>
-  <main class="container pool-detail-page">
-    <div class="pool-detail-page__top">
-      <BaseButton variant="ghost" size="sm" @click="goBack">
-        ← Volver a mis vacas
-      </BaseButton>
-    </div>
+  <DashboardLayout>
+    <template #navbar>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Ingresar"
+        secondary-action-to="/login"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
 
-    <p v-if="loading" class="text-secondary">Cargando detalle...</p>
+    <div class="pool-detail-page">
+      <div class="pool-detail-page__top">
+        <BaseButton variant="ghost" size="sm" @click="goBack">
+          ← Volver a mis vacas
+        </BaseButton>
+      </div>
 
-    <section v-else-if="!pool" class="pool-detail-page__empty">
-      <h1>Vaca no encontrada</h1>
-      <p class="text-secondary">No pudimos encontrar la vaca solicitada.</p>
-      <BaseButton variant="primary" @click="goBack">Ir al listado</BaseButton>
-    </section>
+      <p v-if="loading" class="text-secondary">Cargando detalle...</p>
 
-    <div v-else class="pool-detail-page__content">
-      <PoolSummary :pool="pool">
-        <template #actions>
-          <BaseButton variant="primary" size="sm" @click="goToContribute">
-            Registrar aporte
-          </BaseButton>
-        </template>
-      </PoolSummary>
-
-      <section class="pool-detail-page__contributions">
-        <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
-
-        <p v-if="contributions.length === 0" class="text-secondary">
-          Aún no hay aportes registrados en esta vaca.
-        </p>
-
-        <ul v-else class="pool-detail-page__chips">
-          <li v-for="item in contributions" :key="item.id">
-            <MemberChip :name="item.contributorName" :amount="item.amount" />
-          </li>
-        </ul>
+      <section v-else-if="!pool" class="pool-detail-page__empty">
+        <h1>Vaca no encontrada</h1>
+        <p class="text-secondary">No pudimos encontrar la vaca solicitada.</p>
+        <BaseButton variant="primary" @click="goBack">Ir al listado</BaseButton>
       </section>
+
+      <div v-else class="pool-detail-page__content">
+        <PoolSummary :pool="pool">
+          <template #actions>
+            <BaseButton variant="primary" size="sm" @click="goToContribute">
+              Registrar aporte
+            </BaseButton>
+          </template>
+        </PoolSummary>
+
+        <section class="pool-detail-page__contributions">
+          <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
+
+          <p v-if="contributions.length === 0" class="text-secondary">
+            Aún no hay aportes registrados en esta vaca.
+          </p>
+
+          <ul v-else class="pool-detail-page__chips">
+            <li v-for="item in contributions" :key="item.id">
+              <MemberChip :name="item.contributorName" :amount="item.amount" />
+            </li>
+          </ul>
+        </section>
+      </div>
     </div>
-  </main>
+  </DashboardLayout>
 </template>
 
 <style scoped lang="scss">

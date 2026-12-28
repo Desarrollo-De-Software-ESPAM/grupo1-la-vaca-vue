@@ -3,9 +3,18 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
+import { Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { DashboardLayout } from '@/design-system/templates'
 import { createPool } from '../services/pools.service'
 
 const router = useRouter()
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Mis vacas', to: '/pools' },
+  { label: 'Perfil', to: '/profile' },
+]
 
 const form = reactive({
   name: '',
@@ -56,61 +65,75 @@ function goBack(): void {
 </script>
 
 <template>
-  <main class="container pool-create-page">
-    <div class="pool-create-page__top">
-      <BaseButton variant="ghost" size="sm" @click="goBack">
-        ← Volver a mis vacas
-      </BaseButton>
+  <DashboardLayout>
+    <template #navbar>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Ingresar"
+        secondary-action-to="/login"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
+
+    <div class="pool-create-page">
+      <div class="pool-create-page__top">
+        <BaseButton variant="ghost" size="sm" @click="goBack">
+          ← Volver a mis vacas
+        </BaseButton>
+      </div>
+
+      <section class="pool-create-page__card">
+        <header class="pool-create-page__header">
+          <h1 class="pool-create-page__title">Crear nueva vaca</h1>
+          <p class="pool-create-page__subtitle">
+            Dale un nombre, define la meta y empieza a recibir aportes de tu grupo.
+          </p>
+        </header>
+
+        <form class="pool-create-page__form" novalidate @submit.prevent="handleSubmit">
+          <FormField
+            id="pool-name"
+            v-model="form.name"
+            label="Nombre de la vaca"
+            placeholder="Ej. Pizza de viernes de estudio"
+            :error="errors.name"
+            required
+          />
+
+          <FormField
+            id="pool-description"
+            v-model="form.description"
+            label="Descripción"
+            placeholder="¿Para qué se juntará el dinero?"
+            :error="errors.description"
+            required
+          />
+
+          <FormField
+            id="pool-goal"
+            v-model="form.goalAmount"
+            label="Meta ($ USD)"
+            type="number"
+            placeholder="50"
+            :error="errors.goalAmount"
+            required
+          />
+
+          <div class="pool-create-page__actions">
+            <BaseButton variant="outline" type="button" @click="goBack">
+              Cancelar
+            </BaseButton>
+            <BaseButton variant="primary" type="submit" :loading="submitting">
+              Crear Vaca
+            </BaseButton>
+          </div>
+        </form>
+      </section>
     </div>
-
-    <section class="pool-create-page__card">
-      <header class="pool-create-page__header">
-        <h1 class="pool-create-page__title">Crear nueva vaca</h1>
-        <p class="pool-create-page__subtitle">
-          Dale un nombre, define la meta y empieza a recibir aportes de tu grupo.
-        </p>
-      </header>
-
-      <form class="pool-create-page__form" novalidate @submit.prevent="handleSubmit">
-        <FormField
-          id="pool-name"
-          v-model="form.name"
-          label="Nombre de la vaca"
-          placeholder="Ej. Pizza de viernes de estudio"
-          :error="errors.name"
-          required
-        />
-
-        <FormField
-          id="pool-description"
-          v-model="form.description"
-          label="Descripción"
-          placeholder="¿Para qué se juntará el dinero?"
-          :error="errors.description"
-          required
-        />
-
-        <FormField
-          id="pool-goal"
-          v-model="form.goalAmount"
-          label="Meta ($ USD)"
-          type="number"
-          placeholder="50"
-          :error="errors.goalAmount"
-          required
-        />
-
-        <div class="pool-create-page__actions">
-          <BaseButton variant="outline" type="button" @click="goBack">
-            Cancelar
-          </BaseButton>
-          <BaseButton variant="primary" type="submit" :loading="submitting">
-            Crear Vaca
-          </BaseButton>
-        </div>
-      </form>
-    </section>
-  </main>
+  </DashboardLayout>
 </template>
 
 <style scoped lang="scss">

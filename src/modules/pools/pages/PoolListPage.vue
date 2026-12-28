@@ -2,12 +2,21 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
+import { Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { DashboardLayout } from '@/design-system/templates'
 import PoolSummary from '../components/PoolSummary.vue'
 import type { Pool } from '../models/pool.model'
 import { getPools } from '../services/pools.service'
 
 const router = useRouter()
 const pools = ref<Pool[]>([])
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Mis vacas', to: '/pools' },
+  { label: 'Perfil', to: '/profile' },
+]
 
 onMounted(async () => {
   pools.value = await getPools()
@@ -23,31 +32,45 @@ function goToDetail(poolId: string): void {
 </script>
 
 <template>
-  <main class="container pool-list-page">
-    <header class="pool-list-page__header">
-      <div class="pool-list-page__intro">
-        <BaseBadge variant="info">⚡ Diseñado para universitarios</BaseBadge>
-        <h1 class="pool-list-page__title">Mis vacas</h1>
-        <p class="pool-list-page__subtitle">
-          Junta dinero para el proyecto, la pizza o el paseo sin dramas ni cuentas en servilletas.
-        </p>
-      </div>
+  <DashboardLayout>
+    <template #navbar>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Ingresar"
+        secondary-action-to="/login"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
 
-      <BaseButton variant="primary" size="lg" @click="goToCreate">
-        Iniciar una vaca
-      </BaseButton>
-    </header>
+    <div class="pool-list-page">
+      <header class="pool-list-page__header">
+        <div class="pool-list-page__intro">
+          <BaseBadge variant="info">⚡ Diseñado para universitarios</BaseBadge>
+          <h1 class="pool-list-page__title">Mis vacas</h1>
+          <p class="pool-list-page__subtitle">
+            Junta dinero para el proyecto, la pizza o el paseo sin dramas ni cuentas en servilletas.
+          </p>
+        </div>
 
-    <section class="pool-list-page__grid" aria-label="Listado de vacas">
-      <PoolSummary v-for="pool in pools" :key="pool.id" :pool="pool">
-        <template #actions>
-          <BaseButton variant="outline" size="sm" @click="goToDetail(pool.id)">
-            Ver detalle
-          </BaseButton>
-        </template>
-      </PoolSummary>
-    </section>
-  </main>
+        <BaseButton variant="primary" size="lg" @click="goToCreate">
+          Iniciar una vaca
+        </BaseButton>
+      </header>
+
+      <section class="pool-list-page__grid" aria-label="Listado de vacas">
+        <PoolSummary v-for="pool in pools" :key="pool.id" :pool="pool">
+          <template #actions>
+            <BaseButton variant="outline" size="sm" @click="goToDetail(pool.id)">
+              Ver detalle
+            </BaseButton>
+          </template>
+        </PoolSummary>
+      </section>
+    </div>
+  </DashboardLayout>
 </template>
 
 <style scoped lang="scss">
