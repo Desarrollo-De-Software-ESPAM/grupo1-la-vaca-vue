@@ -444,6 +444,7 @@ onBeforeUnmount(() => {
       flex-direction: row;
       align-items: center;
       flex-shrink: 0;
+      margin-left: auto;
       opacity: 1;
       transform: none;
       transition: none;

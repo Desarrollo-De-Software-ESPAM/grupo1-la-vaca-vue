@@ -4,18 +4,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
-import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { notify } from '@/shared/notifications'
 import { confirmPasswordReset } from '../services/auth.service'
 
 const route = useRoute()
 const router = useRouter()
-
-const navLinks: NavbarLink[] = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Ingresar', to: '/login' },
-]
 
 const token = computed(() => String(route.query.token ?? '').trim())
 const password = ref('')
@@ -66,11 +60,10 @@ async function handleSubmit(): Promise<void> {
       <Navbar
         brand="La Vaca"
         brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear cuenta"
-        action-to="/register"
+        secondary-action-label="Inicio"
+        secondary-action-to="/"
+        action-label="Ingresar"
+        action-to="/login"
       />
     </template>
 
@@ -108,7 +101,7 @@ async function handleSubmit(): Promise<void> {
     </template>
 
     <template #page-footer>
-      <AppFooter />
+      <AppFooter :links="[{ label: 'Inicio', to: '/' }]" />
     </template>
   </AuthLayout>
 </template>

@@ -12,12 +12,29 @@ import { getPools } from '@/modules/pools/services/pools.service'
 
 defineOptions({ name: 'LandingPage' })
 
-const navLinks: NavbarLink[] = [
-  { label: '¿Cómo funciona?', to: '#como-funciona' },
-  { label: 'Para la U', to: '#para-la-u' },
-  { label: 'Preguntas', to: '#preguntas' },
-  { label: 'Proyectos', to: '/pools' },
-]
+const navLinks = computed<NavbarLink[]>(() => {
+  const base: NavbarLink[] = [
+    { label: '¿Cómo funciona?', to: '#como-funciona' },
+    { label: 'Para la U', to: '#para-la-u' },
+    { label: 'Preguntas', to: '#preguntas' },
+  ]
+  if (isAuthenticated.value) {
+    base.push({ label: 'Proyectos', to: '/pools' })
+  }
+  return base
+})
+
+const footerLinks = computed(() =>
+  isAuthenticated.value
+    ? [
+        { label: 'Inicio', to: '/' },
+        { label: 'Proyectos', to: '/pools' },
+      ]
+    : [
+        { label: 'Inicio', to: '/' },
+        { label: 'Ingresar', to: '/login' },
+      ],
+)
 
 const userPools = ref<Pool[]>([])
 const loadingPools = ref(false)
@@ -130,7 +147,10 @@ const faqs = [
             </p>
 
             <div class="landing-hero__actions">
-              <RouterLink to="/pools/new" class="landing-hero__cta">
+              <RouterLink
+                :to="isAuthenticated ? '/pools/new' : '/register?redirect=/pools/new'"
+                class="landing-hero__cta"
+              >
                 <BaseButton variant="primary" size="lg" block>Iniciar una vaca</BaseButton>
               </RouterLink>
               <a href="#demo" class="landing-hero__cta">
@@ -359,7 +379,7 @@ const faqs = [
       </section>
     </main>
 
-    <AppFooter class="landing-footer" />
+    <AppFooter class="landing-footer" :links="footerLinks" />
   </div>
 </template>
 
