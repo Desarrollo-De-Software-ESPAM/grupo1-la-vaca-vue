@@ -19,10 +19,19 @@ export interface BackendUserDto {
 }
 
 /**
- * Backend response returned by `POST /api/auth/login` and `POST /api/auth/register`.
+ * Backend response returned by `POST /api/auth/login`.
  */
 export interface AuthApiResponse {
   accessToken: string
+  user: BackendUserDto
+}
+
+/**
+ * Backend response returned by `POST /api/auth/register`.
+ * No JWT is issued until the user confirms their email address.
+ */
+export interface RegisterApiResponse {
+  message: string
   user: BackendUserDto
 }
 

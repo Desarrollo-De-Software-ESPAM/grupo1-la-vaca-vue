@@ -86,15 +86,19 @@ describe('auth.service', () => {
     )
   })
 
-  it('registers via POST /auth/register sending only allowed strict fields', async () => {
+  it('registers via POST /auth/register without persisting a session', async () => {
+    const registerResponse = {
+      message: 'Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta.',
+      user: { ...mockAuthResponse.user, emailVerified: false },
+    }
     fetchMock.mockResolvedValueOnce(
-      new Response(JSON.stringify(mockAuthResponse), {
+      new Response(JSON.stringify(registerResponse), {
         status: 201,
         headers: { 'content-type': 'application/json' },
       }),
     )
 
-    const session = await register({
+    const result = await register({
       firstName: '  Alex ',
       lastName: ' Vázquez  ',
       identificationNumber: ' 1312345678 ',
@@ -103,7 +107,10 @@ describe('auth.service', () => {
       phone: '  +593 99 000 0000  ',
     })
 
-    expect(session.token).toBe('jwt-access-token')
+    expect(result.message).toContain('Cuenta creada')
+    expect(result.user.emailVerified).toBe(false)
+    expect(getCurrentSession()).toBeNull()
+    expect(localStorage.getItem('la-vaca-session')).toBeNull()
     const [, init] = fetchMock.mock.calls[0]!
     expect(init?.body).toBe(
       JSON.stringify({
@@ -117,12 +124,12 @@ describe('auth.service', () => {
     )
   })
 
-  it('omits optional phone when blank and falls back to email when names are empty', async () => {
+  it('omits optional phone when blank on register', async () => {
     fetchMock.mockResolvedValueOnce(
       new Response(
         JSON.stringify({
-          ...mockAuthResponse,
-          user: { ...mockAuthResponse.user, firstName: '', lastName: '' },
+          message: 'Cuenta creada',
+          user: { ...mockAuthResponse.user, emailVerified: false },
         }),
         {
           status: 201,
@@ -131,7 +138,7 @@ describe('auth.service', () => {
       ),
     )
 
-    const session = await register({
+    const result = await register({
       firstName: 'Alex',
       lastName: 'Vázquez',
       identificationNumber: '1312345678',
@@ -140,7 +147,7 @@ describe('auth.service', () => {
       phone: '   ',
     })
 
-    expect(session.user.name).toBe('alex.vazquez@espam.edu.ec')
+    expect(result.user.email).toBe('alex.vazquez@espam.edu.ec')
     const parsedBody = JSON.parse(String(fetchMock.mock.calls[0]![1]?.body)) as Record<
       string,
       unknown

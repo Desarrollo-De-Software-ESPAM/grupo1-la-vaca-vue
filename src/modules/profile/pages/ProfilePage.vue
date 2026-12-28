@@ -7,7 +7,7 @@ import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
-import { logout, resendVerification } from '@/modules/auth/services/auth.service'
+import { logout } from '@/modules/auth/services/auth.service'
 import { notify } from '@/shared/notifications'
 import AvatarDropzone from '../components/AvatarDropzone.vue'
 import type { UserProfile } from '../models/profile.model'
@@ -27,7 +27,6 @@ const saving = ref(false)
 const savingPassword = ref(false)
 const editingPassword = ref(false)
 const uploadingAvatar = ref(false)
-const resendingVerification = ref(false)
 const loadError = ref('')
 const feedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
 const passwordFeedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
@@ -182,21 +181,6 @@ async function handleAvatarSelect(file: File): Promise<void> {
   }
 }
 
-async function handleResendVerification(): Promise<void> {
-  if (!profile.value || profile.value.emailVerified || resendingVerification.value) return
-  resendingVerification.value = true
-  try {
-    await resendVerification(profile.value.email)
-    notify('success', 'Enlace de verificación enviado. Revisa tu correo.')
-  } catch (err) {
-    const message =
-      err instanceof Error ? err.message : 'No se pudo reenviar el correo de verificación.'
-    notify('error', message)
-  } finally {
-    resendingVerification.value = false
-  }
-}
-
 async function handleLogout(): Promise<void> {
   await logout()
   await router.push('/login')
@@ -258,16 +242,6 @@ onMounted(() => {
             </dd>
           </div>
         </dl>
-
-        <BaseButton
-          v-if="!profile.emailVerified"
-          variant="outline"
-          size="sm"
-          :loading="resendingVerification"
-          @click="handleResendVerification"
-        >
-          Reenviar verificación de correo
-        </BaseButton>
       </section>
 
       <section class="profile-page__card">

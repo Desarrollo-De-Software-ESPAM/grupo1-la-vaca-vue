@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
@@ -9,7 +9,6 @@ import { notify } from '@/shared/notifications'
 import { validatePasswordStrength } from '@/shared/validators'
 import { register } from '../services/auth.service'
 
-const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
@@ -102,7 +101,7 @@ async function handleSubmit(): Promise<void> {
   errorMessage.value = ''
 
   try {
-    await register({
+    const response = await register({
       firstName: form.firstName,
       lastName: form.lastName,
       identificationNumber: form.identificationNumber,
@@ -110,13 +109,11 @@ async function handleSubmit(): Promise<void> {
       password: form.password,
       ...(form.phone.trim() ? { phone: form.phone } : {}),
     })
-    notify('success', '¡Cuenta creada! Bienvenido a La Vaca.')
-    const redirectParam = typeof route.query.redirect === 'string' ? route.query.redirect : ''
-    const target =
-      redirectParam.startsWith('/') && !redirectParam.startsWith('//')
-        ? redirectParam
-        : '/profile'
-    await router.push(target)
+    notify(
+      'success',
+      response.message || 'Cuenta creada. Revisa tu correo electrónico para confirmar tu cuenta.',
+    )
+    await router.push('/login')
   } catch (err) {
     errorMessage.value =
       err instanceof Error ? err.message : 'No se pudo completar el registro. Intenta nuevamente.'

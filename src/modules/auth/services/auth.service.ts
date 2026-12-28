@@ -6,6 +6,7 @@ import type {
   AuthSession,
   BackendUserDto,
   LoginDto,
+  RegisterApiResponse,
   RegisterDto,
   User,
 } from '../models/auth.model'
@@ -120,9 +121,9 @@ export async function login(payload: LoginDto): Promise<AuthSession> {
 
 /**
  * Registers a new local account against `POST /api/auth/register`.
- * Only sends strictly allowed properties expected by the backend schema.
+ * Does not persist a session because the backend requires email confirmation before login.
  */
-export async function register(payload: RegisterDto): Promise<AuthSession> {
+export async function register(payload: RegisterDto): Promise<RegisterApiResponse> {
   const phone = payload.phone?.trim()
   const requestBody: RegisterDto = {
     firstName: payload.firstName.trim(),
@@ -133,13 +134,9 @@ export async function register(payload: RegisterDto): Promise<AuthSession> {
     ...(phone ? { phone } : {}),
   }
 
-  const response = await httpClient.post<AuthApiResponse>('/auth/register', requestBody, {
+  return httpClient.post<RegisterApiResponse>('/auth/register', requestBody, {
     skipAuth: true,
   })
-
-  const session = mapAuthResponse(response)
-  persistSession(session)
-  return session
 }
 
 /**

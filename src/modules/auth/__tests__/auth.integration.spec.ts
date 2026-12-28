@@ -121,10 +121,16 @@ describe('Auth pages integration', () => {
         }),
       )
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(mockAuthResponse), {
-          status: 201,
-          headers: { 'content-type': 'application/json' },
-        }),
+        new Response(
+          JSON.stringify({
+            message: 'Cuenta creada correctamente. Te enviamos un correo para confirmar tu cuenta.',
+            user: { ...mockAuthResponse.user, emailVerified: false },
+          }),
+          {
+            status: 201,
+            headers: { 'content-type': 'application/json' },
+          },
+        ),
       )
 
     await wrapper.get('#register-identification').setValue('1312345678')
@@ -144,7 +150,8 @@ describe('Auth pages integration', () => {
     await wrapper.get('#register-email').setValue('nuevo@espam.edu.ec')
     await wrapper.get('form').trigger('submit')
     await flushPromises()
-    expect(router.currentRoute.value.path).toBe('/profile')
+    expect(router.currentRoute.value.path).toBe('/login')
+    expect(localStorage.getItem('la-vaca-session')).toBeNull()
   })
 
   it('ForgotPasswordPage validates email and shows generic confirmation', async () => {
