@@ -4,6 +4,7 @@ import { BaseButton } from '@/design-system/atoms'
 import { Navbar, UserMenu } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { notify } from '@/shared/notifications'
+import { resolveMediaUrl } from '@/modules/profile/services/profile.service'
 import { currentUser, logout } from '../services/auth.service'
 
 defineOptions({ name: 'AuthNavbar' })
@@ -53,7 +54,7 @@ async function handleLogout(): Promise<void> {
         <UserMenu
           :name="currentUser.name"
           :email="currentUser.email"
-          :photo-url="currentUser.photoUrl"
+          :photo-url="resolveMediaUrl(currentUser.photoUrl)"
           profile-to="/profile"
           @logout="handleLogout"
         />

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendUserDto } from '@/modules/auth/models/auth.model'
+import { currentUser, logout } from '@/modules/auth/services/auth.service'
 import { getProfile, resolveMediaUrl, updateProfile, uploadAvatar } from '../profile.service'
 
 const sampleUser: BackendUserDto = {
@@ -22,9 +23,11 @@ describe('profile.service', () => {
 
   beforeEach(() => {
     vi.stubGlobal('fetch', fetchMock)
+    localStorage.clear()
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    await logout()
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
   })
@@ -95,10 +98,16 @@ describe('profile.service', () => {
       ),
     )
 
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({ token: 'jwt-test', user: { ...sampleUser, name: 'Alex Vázquez' } }),
+    )
+
     const file = new File(['abc'], 'avatar.png', { type: 'image/png' })
     const result = await uploadAvatar(file)
     expect(result.photoUrl).toBe('/uploads/avatars/u.webp')
     expect(result.photoThumbnailUrl).toBe('/uploads/avatars/u-thumb.webp')
+    expect(currentUser.value?.photoUrl).toBe('/uploads/avatars/u.webp')
     const [, init] = fetchMock.mock.calls[0]!
     expect(init?.body).toBeInstanceOf(FormData)
   })

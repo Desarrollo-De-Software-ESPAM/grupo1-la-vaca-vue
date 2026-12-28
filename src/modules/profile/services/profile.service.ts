@@ -1,4 +1,5 @@
 import type { BackendUserDto } from '@/modules/auth/models/auth.model'
+import { updateSessionUser } from '@/modules/auth/services/auth.service'
 import { env } from '@/shared/env'
 import { httpClient } from '@/shared/http-client'
 import type { UpdateProfileDto, UserProfile } from '../models/profile.model'
@@ -47,6 +48,7 @@ function mapUserToProfile(dto: BackendUserDto): UserProfile {
  */
 export async function getProfile(): Promise<UserProfile> {
   const dto = await httpClient.get<BackendUserDto>('/users/me')
+  updateSessionUser(dto)
   return mapUserToProfile(dto)
 }
 
@@ -81,6 +83,7 @@ export async function updateProfile(userId: string, payload: UpdateProfileDto): 
   }
 
   const dto = await httpClient.patch<BackendUserDto>(`/users/${userId}`, body)
+  updateSessionUser(dto)
   return mapUserToProfile(dto)
 }
 
@@ -95,6 +98,7 @@ export async function uploadAvatar(
   formData.append('file', file)
 
   const response = await httpClient.post<UploadAvatarResponse>('/users/me/avatar', formData)
+  updateSessionUser(response.user)
   return {
     profile: mapUserToProfile(response.user),
     photoUrl: response.photoUrl,
