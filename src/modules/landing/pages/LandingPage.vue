@@ -1,41 +1,71 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router'
-import { BaseBadge, BaseButton } from '@/design-system/atoms'
+import { BaseBadge, BaseButton, ProgressBar } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
-import { Navbar, PoolCard } from '@/design-system/organisms'
+import { Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 
 defineOptions({ name: 'LandingPage' })
 
-const router = useRouter()
-
 const navLinks: NavbarLink[] = [
+  { label: '¿Cómo funciona?', to: '#como-funciona' },
   { label: 'Proyectos', to: '/pools' },
-  { label: 'Iniciar sesión', to: '/login' },
-  { label: 'Perfil', to: '/profile' },
+  { label: 'Para la U', to: '#para-la-u' },
+  { label: 'Preguntas', to: '#preguntas' },
 ]
 
 const steps = [
   {
+    id: 'create',
     number: '1',
     title: 'Crea tu vaca',
-    description: 'Define el objetivo, la meta en dólares y la fecha límite en segundos.',
+    description: 'Dale un nombre, pon la meta y genera un link al instante.',
   },
   {
+    id: 'invite',
     number: '2',
     title: 'Invita a tu grupo',
-    description: 'Comparte el enlace con tus compañeros para que cada uno aporte su parte.',
+    description: 'Compártelo en WhatsApp. Cada quien aporta su parte en segundos.',
   },
   {
+    id: 'celebrate',
     number: '3',
     title: 'Divide y celebra',
-    description: 'Lleva cuentas claras en tiempo real y celebra al llegar a la meta.',
+    description: 'Monitorea quién ya aportó. Sin cuentas en servilletas ni cobros incómodos.',
   },
 ]
 
-function goToRegister(): void {
-  router.push('/register')
-}
+const campusUseCases = [
+  {
+    emoji: '💻',
+    title: 'Proyectos y laboratorios',
+    description: 'Organiza la compra de componentes, impresiones o hosting para tu equipo.',
+  },
+  {
+    emoji: '🍕',
+    title: 'Pizza de viernes de estudio',
+    description: 'Divide la comida del grupo en segundos antes de la entrega final.',
+  },
+  {
+    emoji: '🎒',
+    title: 'Paseos de fin de ciclo',
+    description: 'Lleva el control claro de transporte y refrigerios para todo el curso.',
+  },
+]
+
+const faqs = [
+  {
+    question: '¿Tiene comisiones ocultas?',
+    answer: 'No. La Vaca es una herramienta pensada para estudiantes y mantiene cuentas claras sin cobros sorpresa.',
+  },
+  {
+    question: '¿Necesito cuenta para ver las vacas?',
+    answer: 'Puedes explorar la demo y los proyectos desde la plataforma; al ingresar podrás gestionar tu perfil y aportes.',
+  },
+  {
+    question: '¿Puedo compartir mi vaca por WhatsApp?',
+    answer: 'Sí, cada vaca tiene su enlace único para compartir directamente con tu grupo.',
+  },
+]
 </script>
 
 <template>
@@ -54,69 +84,193 @@ function goToRegister(): void {
       <section class="landing-hero">
         <div class="container landing-hero__grid">
           <div class="landing-hero__copy">
-            <BaseBadge variant="primary">⚡ Diseñado para universitarios</BaseBadge>
+            <BaseBadge variant="info">
+              <span aria-hidden="true">⚡</span>
+              <span>Diseñado para universitarios</span>
+            </BaseBadge>
 
             <h1 class="landing-hero__title">Hacer la vaca nunca fue tan fácil.</h1>
 
             <p class="landing-hero__subtitle">
-              Reúne dinero con tus amigos, compañeros de curso o roommates sin hojas de cálculo ni
-              mensajes perdidos.
+              Junta dinero para el proyecto, la pizza o el viaje de fin de ciclo. Divide cuentas sin
+              dramas y en tiempo real con tus amigos.
             </p>
 
             <div class="landing-hero__actions">
-              <RouterLink to="/pools/new">
-                <BaseButton variant="primary" size="lg">Iniciar una vaca</BaseButton>
+              <RouterLink to="/pools/new" class="landing-hero__cta">
+                <BaseButton variant="primary" size="lg" block>Iniciar una vaca</BaseButton>
               </RouterLink>
-              <a href="#demo">
-                <BaseButton variant="outline" size="lg">Ver demo interactiva</BaseButton>
+              <a href="#demo" class="landing-hero__cta">
+                <BaseButton variant="outline" size="lg" block>Ver demo interactiva</BaseButton>
               </a>
             </div>
 
-            <p class="landing-hero__checks">✓ Sin comisiones ocultas · ✓ Cuentas claras</p>
+            <ul class="landing-hero__checks">
+              <li>
+                <span class="landing-hero__check-icon" aria-hidden="true">✓</span>
+                <span>Sin comisiones ocultas</span>
+              </li>
+              <li>
+                <span class="landing-hero__check-icon" aria-hidden="true">✓</span>
+                <span>Cuentas claras</span>
+              </li>
+            </ul>
           </div>
 
-          <aside id="demo" class="landing-preview" aria-label="Vista previa interactiva de una vaca">
-            <PoolCard
-              id="demo-pool"
-              title="Asado fin de semestre"
-              description="Cooperación para parrilla, bebidas y snacks del curso de Introducción Web."
-              :collected="60"
-              :goal="100"
-              status="active"
-              :members-count="4"
-            >
-              <template #actions>
-                <div class="landing-preview__extra">
-                  <div class="landing-preview__chips">
-                    <MemberChip name="Alex" :amount="15" />
-                    <MemberChip name="Geovanny" :amount="20" />
-                    <MemberChip name="Camila" :amount="15" />
-                    <MemberChip name="Mateo" :amount="10" />
-                  </div>
-                  <BaseButton variant="secondary" size="sm" block @click="goToRegister">
-                    Aportar a esta vaca
-                  </BaseButton>
+          <aside id="demo" class="landing-visual" aria-label="Vista previa interactiva de La Vaca">
+            <div class="landing-visual__blob landing-visual__blob--blue" aria-hidden="true" />
+            <div class="landing-visual__blob landing-visual__blob--yellow" aria-hidden="true" />
+
+            <img
+              src="/favicon.svg"
+              alt="Mascota de La Vaca"
+              width="128"
+              height="128"
+              class="landing-visual__mascot"
+            />
+
+            <article class="floating-card floating-card--primary">
+              <h2 class="floating-card__title">
+                <span aria-hidden="true">🍕</span> Pizza de viernes de estudio
+              </h2>
+              <p class="floating-card__meta tabular-nums">
+                <strong>$45</strong> de $50 · 90%
+              </p>
+              <ProgressBar :value="45" :max="50" aria-label="Progreso de Pizza de viernes de estudio" />
+              <div class="floating-card__footer">
+                <div class="avatar-group" aria-label="Participantes recientes">
+                  <span class="avatar-group__item">A</span>
+                  <span class="avatar-group__item avatar-group__item--blue">G</span>
+                  <span class="avatar-group__item avatar-group__item--yellow">M</span>
                 </div>
-              </template>
-            </PoolCard>
+                <BaseBadge variant="info">¡Casi listo!</BaseBadge>
+              </div>
+            </article>
+
+            <article class="floating-card floating-card--secondary">
+              <div class="floating-card__row">
+                <div>
+                  <h2 class="floating-card__title">
+                    <span aria-hidden="true">🎒</span> Fondo para el paseo de la U
+                  </h2>
+                  <p class="floating-card__meta tabular-nums">
+                    <strong>$180</strong> recaudados · 12 aportes
+                  </p>
+                </div>
+                <span class="floating-card__star" aria-hidden="true">★</span>
+              </div>
+            </article>
+
+            <div class="landing-visual__toast">
+              <MemberChip name="Mateo" :amount="10" />
+            </div>
           </aside>
+        </div>
+
+        <div id="como-funciona" class="container landing-steps-wrap">
+          <section class="landing-steps" aria-label="Cómo funciona La Vaca">
+            <article v-for="step in steps" :key="step.id" class="landing-step">
+              <div class="landing-step__icon" aria-hidden="true">
+                <svg
+                  v-if="step.id === 'create'"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v8M8 12h8" />
+                </svg>
+                <svg
+                  v-else-if="step.id === 'invite'"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+                <svg
+                  v-else
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M7 7h11l-3-3" />
+                  <path d="M17 17H6l3 3" />
+                </svg>
+              </div>
+
+              <div class="landing-step__body">
+                <h2 class="landing-step__title">{{ step.number }}. {{ step.title }}</h2>
+                <p class="landing-step__desc">{{ step.description }}</p>
+              </div>
+            </article>
+          </section>
         </div>
       </section>
 
-      <section id="como-funciona" class="landing-steps">
-        <div class="container">
-          <div class="landing-steps__grid">
-            <article v-for="step in steps" :key="step.number" class="landing-steps__item">
-              <span class="landing-steps__number">{{ step.number }}</span>
-              <div>
-                <h2 class="landing-steps__title">{{ step.title }}</h2>
-                <p class="landing-steps__desc">{{ step.description }}</p>
-              </div>
-            </article>
-          </div>
+      <section id="para-la-u" class="container landing-section">
+        <header class="landing-section__header">
+          <BaseBadge variant="primary">Para la U</BaseBadge>
+          <h2 class="landing-section__title">Ideal para cada plan del semestre</h2>
+        </header>
+
+        <div class="landing-uses">
+          <article v-for="item in campusUseCases" :key="item.title" class="landing-use-card">
+            <span class="landing-use-card__emoji" aria-hidden="true">{{ item.emoji }}</span>
+            <h3 class="landing-use-card__title">{{ item.title }}</h3>
+            <p class="landing-use-card__desc">{{ item.description }}</p>
+          </article>
+        </div>
+
+        <div class="landing-section__cta">
+          <RouterLink to="/pools">
+            <BaseButton variant="outline" size="md">Explorar proyectos</BaseButton>
+          </RouterLink>
+        </div>
+      </section>
+
+      <section id="preguntas" class="container landing-section landing-section--faq">
+        <header class="landing-section__header">
+          <BaseBadge variant="info">Preguntas</BaseBadge>
+          <h2 class="landing-section__title">Preguntas frecuentes</h2>
+        </header>
+
+        <div class="landing-faq">
+          <details v-for="faq in faqs" :key="faq.question" class="landing-faq__item">
+            <summary class="landing-faq__question">{{ faq.question }}</summary>
+            <p class="landing-faq__answer">{{ faq.answer }}</p>
+          </details>
         </div>
       </section>
     </main>
+
+    <footer class="landing-footer">
+      <div class="container landing-footer__inner">
+        <span class="landing-footer__brand">La Vaca · Cuentas claras para tu grupo</span>
+        <div class="landing-footer__links">
+          <RouterLink to="/pools" class="landing-footer__link">Proyectos</RouterLink>
+          <RouterLink to="/login" class="landing-footer__link">Ingresar</RouterLink>
+        </div>
+      </div>
+    </footer>
   </div>
 </template>
 
@@ -127,25 +281,26 @@ function goToRegister(): void {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--color-bg);
-  background-image: var(--color-bg-gradient);
 }
 
 .landing-hero {
-  padding-block: var(--space-10);
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-10);
+  background-image: var(--color-bg-gradient);
 
   @include respond-to(lg) {
-    padding-block: var(--space-16);
+    padding-top: var(--space-12);
+    padding-bottom: var(--space-12);
   }
 
   &__grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: var(--space-8);
+    gap: var(--space-10);
     align-items: center;
 
     @include respond-to(lg) {
-      grid-template-columns: 1.1fr 0.9fr;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
       gap: var(--space-12);
     }
   }
@@ -155,6 +310,7 @@ function goToRegister(): void {
     flex-direction: column;
     align-items: flex-start;
     gap: var(--space-5);
+    min-width: 0;
   }
 
   &__title {
@@ -165,72 +321,257 @@ function goToRegister(): void {
   }
 
   &__subtitle {
-    max-width: 52ch;
-    font-size: var(--font-size-lg);
-    color: var(--color-text-secondary);
+    max-width: 520px;
+    font-size: var(--font-size-base);
     line-height: var(--line-height-normal);
+    color: var(--color-text-secondary);
+
+    @include respond-to(md) {
+      font-size: var(--font-size-lg);
+    }
   }
 
   &__actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-3);
-  }
-
-  &__checks {
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-  }
-}
-
-.landing-preview {
-  &__extra {
-    display: flex;
     flex-direction: column;
-    gap: var(--space-4);
-  }
+    gap: var(--space-3);
+    width: 100%;
 
-  &__chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-}
-
-.landing-steps {
-  padding-block: var(--space-8);
-  border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-
-  &__grid {
-    display: grid;
-    grid-template-columns: 1fr;
-    gap: var(--space-6);
-
-    @include respond-to(md) {
-      grid-template-columns: repeat(3, 1fr);
+    @include respond-to(sm) {
+      flex-direction: row;
+      width: auto;
+      flex-wrap: wrap;
     }
   }
 
-  &__item {
+  &__cta {
+    width: 100%;
+
+    @include respond-to(sm) {
+      width: auto;
+    }
+  }
+
+  &__checks {
     display: flex;
-    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: var(--space-4);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+
+    li {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+  }
+
+  &__check-icon {
+    color: var(--color-success-text);
+    font-weight: var(--font-weight-bold);
+  }
+}
+
+.landing-visual {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  min-width: 0;
+  isolation: isolate;
+
+  @include respond-to(md) {
+    padding: var(--space-8);
+  }
+
+  &__blob {
+    position: absolute;
+    z-index: -1;
+    border-radius: 42% 58% 60% 40% / 45% 45% 55% 55%;
+    pointer-events: none;
+
+    &--blue {
+      inset: 6% 18% 12% 4%;
+      background-color: var(--color-secondary-soft);
+      border: 1px solid var(--color-secondary-border);
+    }
+
+    &--yellow {
+      width: 58%;
+      aspect-ratio: 1;
+      top: 0;
+      right: 0;
+      background-color: var(--color-primary-soft);
+    }
+  }
+
+  &__mascot {
+    width: 96px;
+    height: 96px;
+    align-self: flex-end;
+    margin-bottom: calc(var(--space-2) * -1);
+
+    @include respond-to(md) {
+      width: 128px;
+      height: 128px;
+    }
+  }
+
+  &__toast {
+    align-self: flex-end;
+  }
+}
+
+.floating-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-md);
+  min-width: 0;
+
+  @include respond-to(md) {
+    padding: var(--space-5);
+  }
+
+  &--primary {
+    max-width: 360px;
+    width: 100%;
+  }
+
+  &--secondary {
+    max-width: 340px;
+    width: 100%;
+    align-self: flex-end;
+  }
+
+  &__title {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+    line-height: var(--line-height-snug);
+  }
+
+  &__meta {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+
+    strong {
+      color: var(--color-text);
+    }
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--space-3);
   }
 
-  &__number {
-    width: 32px;
-    height: 32px;
+  &__footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+  }
+
+  &__star {
+    color: var(--color-primary-active);
+    font-size: var(--font-size-xl);
+    line-height: 1;
     flex-shrink: 0;
+  }
+}
+
+.avatar-group {
+  display: inline-flex;
+  align-items: center;
+
+  &__item {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    width: 28px;
+    height: 28px;
     border-radius: var(--radius-full);
-    background-color: var(--color-primary-soft);
-    color: var(--color-text-on-primary);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-extrabold);
+    background-color: var(--color-surface-subtle);
+    color: var(--color-text);
+    border: 2px solid var(--color-surface);
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-bold);
+
+    & + & {
+      margin-left: -8px;
+    }
+
+    &--blue {
+      background-color: var(--color-secondary-soft);
+      color: var(--color-secondary-text);
+    }
+
+    &--yellow {
+      background-color: var(--color-primary-soft);
+      color: var(--color-text-on-primary);
+    }
+  }
+}
+
+.landing-steps-wrap {
+  margin-top: var(--space-10);
+}
+
+.landing-steps {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-6);
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-md);
+
+  @include respond-to(md) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+    padding: var(--space-6);
+  }
+}
+
+.landing-step {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+
+  @include respond-to(md) {
+    padding-inline: var(--space-5);
+
+    & + & {
+      border-left: 1px solid var(--color-border);
+    }
+  }
+
+  &__icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    flex-shrink: 0;
+    border-radius: var(--radius-md);
+    background-color: var(--color-secondary-soft);
+    color: var(--color-secondary-text);
+  }
+
+  &__body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
   }
 
   &__title {
@@ -240,9 +581,138 @@ function goToRegister(): void {
   }
 
   &__desc {
-    margin-top: var(--space-1);
     font-size: var(--font-size-sm);
     color: var(--color-text-secondary);
+    line-height: var(--line-height-normal);
+  }
+}
+
+.landing-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding-block: var(--space-10);
+
+  &--faq {
+    max-width: 780px;
+  }
+
+  &__header {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+
+  &__title {
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--color-text);
+  }
+
+  &__cta {
+    display: flex;
+    justify-content: flex-start;
+  }
+}
+
+.landing-uses {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-4);
+
+  @include respond-to(md) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--space-6);
+  }
+}
+
+.landing-use-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-5);
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+
+  &__emoji {
+    font-size: var(--font-size-2xl);
+    line-height: 1;
+  }
+
+  &__title {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__desc {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+}
+
+.landing-faq {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+
+  &__item {
+    padding: var(--space-4) var(--space-5);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  &__question {
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+    cursor: pointer;
+    list-style: none;
+  }
+
+  &__answer {
+    margin-top: var(--space-2);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+}
+
+.landing-footer {
+  margin-top: auto;
+  padding-block: var(--space-6);
+  border-top: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+
+  &__inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+  }
+
+  &__brand {
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  &__links {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  &__link {
+    &:hover {
+      color: var(--color-text);
+      text-decoration: underline;
+    }
   }
 }
 </style>

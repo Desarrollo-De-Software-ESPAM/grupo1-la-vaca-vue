@@ -5,22 +5,36 @@ import { LoginForm, Navbar, PoolCard, PoolList } from '../index'
 const globalStubs = { RouterLink: RouterLinkStub }
 
 describe('Navbar', () => {
-  it('renders brand, links, and button actions with emits', async () => {
+  it('renders brand logo, links (route and anchor), and button actions with emits', async () => {
     const wrapper = mount(Navbar, {
       props: {
         brand: 'La Vaca',
-        links: [{ label: 'Vacas', to: '/pools' }],
+        links: [
+          { label: '¿Cómo funciona?', to: '#como-funciona' },
+          { label: 'Proyectos', to: '/pools' },
+        ],
         secondaryActionLabel: 'Ingresar',
         actionLabel: 'Crear Vaca',
       },
       global: { stubs: globalStubs },
     })
     expect(wrapper.text()).toContain('La Vaca')
-    expect(wrapper.text()).toContain('Vacas')
+    expect(wrapper.find('img.navbar__brand-logo').exists()).toBe(true)
+    expect(wrapper.get('a[href="#como-funciona"]').text()).toBe('¿Cómo funciona?')
+    expect(wrapper.text()).toContain('Proyectos')
 
-    const buttons = wrapper.findAll('button')
-    await buttons[0]?.trigger('click')
-    await buttons[1]?.trigger('click')
+    const toggle = wrapper.get('button.navbar__toggle')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.get('#navbar-menu').classes()).toContain('navbar__menu--open')
+
+    await wrapper.get('a[href="#como-funciona"]').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    const actionButtons = wrapper.findAll('.navbar__actions button')
+    await actionButtons[0]?.trigger('click')
+    await actionButtons[1]?.trigger('click')
     expect(wrapper.emitted('secondary-action')).toHaveLength(1)
     expect(wrapper.emitted('action')).toHaveLength(1)
   })
