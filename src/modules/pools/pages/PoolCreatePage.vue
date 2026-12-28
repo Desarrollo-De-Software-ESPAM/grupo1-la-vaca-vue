@@ -7,6 +7,7 @@ import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
+import { notify } from '@/shared/notifications'
 import type { GoalCurrency } from '../models/pool.model'
 import { createPool } from '../services/pools.service'
 
@@ -35,6 +36,10 @@ const errors = reactive({
 
 const submitting = ref(false)
 const errorMessage = ref('')
+
+const tomorrow = new Date()
+tomorrow.setDate(tomorrow.getDate() + 1)
+const minDeadline = tomorrow.toISOString().split('T')[0]
 
 function validate(): boolean {
   const name = form.name.trim()
@@ -77,6 +82,7 @@ async function handleSubmit(): Promise<void> {
       currency: form.currency,
       deadline: form.deadline,
     })
+    notify('success', `Vaca "${created.name}" creada correctamente.`)
     await router.push(`/pools/${created.id}`)
   } catch (err) {
     errorMessage.value =
@@ -151,6 +157,7 @@ function goBack(): void {
             v-model="form.deadline"
             label="Fecha límite"
             type="date"
+            :min="minDeadline"
             :error="errors.deadline"
             required
           />

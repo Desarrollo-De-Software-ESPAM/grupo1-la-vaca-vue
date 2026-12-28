@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { onErrorCaptured, ref } from 'vue'
 import { RouterView, useRouter } from 'vue-router'
+import { ToastContainer } from '@/design-system/organisms'
 import ErrorFallbackPage from '@/modules/errors/pages/ErrorFallbackPage.vue'
+import { dismissNotification, notifications } from '@/shared/notifications'
 
 const router = useRouter()
 const errorMessage = ref('')
@@ -25,6 +27,7 @@ function handleGoHome(): void {
 </script>
 
 <template>
+  <ToastContainer :items="notifications" @dismiss="dismissNotification" />
   <ErrorFallbackPage
     v-if="errorMessage"
     :message="errorMessage"

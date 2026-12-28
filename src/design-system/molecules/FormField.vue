@@ -22,6 +22,10 @@ export interface FormFieldProps {
   disabled?: boolean
   /** Native autocomplete attribute */
   autocomplete?: string
+  /** Minimum value for date or number inputs */
+  min?: string
+  /** Maximum value for date or number inputs */
+  max?: string
 }
 
 withDefaults(defineProps<FormFieldProps>(), {
@@ -32,6 +36,8 @@ withDefaults(defineProps<FormFieldProps>(), {
   required: false,
   disabled: false,
   autocomplete: undefined,
+  min: undefined,
+  max: undefined,
 })
 
 const emit = defineEmits<{
@@ -54,6 +60,8 @@ const emit = defineEmits<{
       :required="required"
       :invalid="Boolean(error)"
       :autocomplete="autocomplete"
+      :min="min"
+      :max="max"
       @update:model-value="emit('update:modelValue', $event)"
     />
 

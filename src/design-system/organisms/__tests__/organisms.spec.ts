@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { AppFooter, LoginForm, Navbar, PoolCard, PoolList, UserMenu } from '../index'
+import { AppFooter, LoginForm, Navbar, PoolCard, PoolList, ToastContainer, UserMenu } from '../index'
 
 const globalStubs = { RouterLink: RouterLinkStub }
 
@@ -218,5 +218,25 @@ describe('UserMenu', () => {
 
     const img = wrapper.get('img.user-menu__avatar-img')
     expect(img.attributes('src')).toBe('https://example.com/avatar.png')
+  })
+})
+
+describe('ToastContainer', () => {
+  it('renders toast items with roles and emits dismiss on close click', async () => {
+    const wrapper = mount(ToastContainer, {
+      props: {
+        items: [
+          { id: 1, type: 'success', message: 'Vaca creada' },
+          { id: 2, type: 'error', message: 'Error al guardar' },
+        ],
+      },
+    })
+
+    expect(wrapper.get('[role="status"]').text()).toContain('Vaca creada')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Error al guardar')
+
+    const closeButtons = wrapper.findAll('button.toast__close')
+    await closeButtons[0]?.trigger('click')
+    expect(wrapper.emitted('dismiss')).toEqual([[1]])
   })
 })

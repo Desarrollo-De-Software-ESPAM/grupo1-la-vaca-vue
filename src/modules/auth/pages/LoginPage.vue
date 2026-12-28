@@ -4,6 +4,7 @@ import { useRouter } from 'vue-router'
 import { AppFooter, LoginForm, Navbar } from '@/design-system/organisms'
 import type { LoginFormPayload, NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
+import { notify } from '@/shared/notifications'
 import { login } from '../services/auth.service'
 
 const navLinks: NavbarLink[] = [
@@ -22,6 +23,7 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
 
   try {
     await login(payload)
+    notify('success', '¡Bienvenido! Has iniciado sesión correctamente.')
     await router.push('/profile')
   } catch (err) {
     errorMessage.value =

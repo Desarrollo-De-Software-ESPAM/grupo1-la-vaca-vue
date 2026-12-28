@@ -72,6 +72,28 @@ describe('BaseInput', () => {
     expect(input.attributes('disabled')).toBeDefined()
     expect(input.classes()).toContain('base-input--invalid')
   })
+
+  it('toggles password visibility and forwards min attribute for date inputs', async () => {
+    const pwWrapper = mount(BaseInput, {
+      props: { modelValue: 'Secret123!', type: 'password', id: 'pw' },
+    })
+    const pwInput = pwWrapper.get('input')
+    expect(pwInput.attributes('type')).toBe('password')
+
+    const toggleBtn = pwWrapper.get('button.base-input__toggle')
+    expect(toggleBtn.attributes('aria-label')).toBe('Mostrar contraseña')
+    await toggleBtn.trigger('click')
+    expect(pwWrapper.get('input').attributes('type')).toBe('text')
+    expect(toggleBtn.attributes('aria-label')).toBe('Ocultar contraseña')
+
+    await pwWrapper.get('input').setValue('NewSecret1!')
+    expect(pwWrapper.emitted('update:modelValue')).toEqual([['NewSecret1!']])
+
+    const dateWrapper = mount(BaseInput, {
+      props: { modelValue: '', type: 'date', min: '2026-12-29' },
+    })
+    expect(dateWrapper.get('input').attributes('min')).toBe('2026-12-29')
+  })
 })
 
 describe('BaseLabel', () => {

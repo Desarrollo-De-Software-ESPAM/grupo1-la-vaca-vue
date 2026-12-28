@@ -6,6 +6,7 @@ import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
+import { notify } from '@/shared/notifications'
 import { validatePasswordStrength } from '@/shared/validators'
 import { register } from '../services/auth.service'
 
@@ -115,6 +116,7 @@ async function handleSubmit(): Promise<void> {
       password: form.password,
       ...(form.phone.trim() ? { phone: form.phone } : {}),
     })
+    notify('success', '¡Cuenta creada! Bienvenido a La Vaca.')
     await router.push('/profile')
   } catch (err) {
     errorMessage.value =

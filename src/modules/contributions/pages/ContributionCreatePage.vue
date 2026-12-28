@@ -9,6 +9,7 @@ import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import type { Pool } from '@/modules/pools/models/pool.model'
 import { getPoolById } from '@/modules/pools/services/pools.service'
+import { notify } from '@/shared/notifications'
 import type { PaymentMethod } from '../models/contribution.model'
 import { createContribution } from '../services/contributions.service'
 
@@ -64,6 +65,7 @@ async function handleSubmit(): Promise<void> {
       amount: Number(form.amount),
       paymentMethod: form.paymentMethod,
     })
+    notify('success', 'Aporte registrado correctamente.')
     await router.push(`/pools/${poolId}`)
   } catch (err) {
     errorMessage.value =

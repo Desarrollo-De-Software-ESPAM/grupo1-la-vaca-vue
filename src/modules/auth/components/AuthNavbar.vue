@@ -3,6 +3,7 @@ import { useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { Navbar, UserMenu } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
+import { notify } from '@/shared/notifications'
 import { currentUser, logout } from '../services/auth.service'
 
 defineOptions({ name: 'AuthNavbar' })
@@ -27,6 +28,7 @@ const router = useRouter()
 
 async function handleLogout(): Promise<void> {
   await logout()
+  notify('info', 'Has cerrado sesión correctamente.')
   await router.push('/')
 }
 </script>

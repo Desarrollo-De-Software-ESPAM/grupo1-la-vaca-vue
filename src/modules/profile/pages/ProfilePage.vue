@@ -8,6 +8,7 @@ import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import { logout } from '@/modules/auth/services/auth.service'
+import { notify } from '@/shared/notifications'
 import type { UserProfile } from '../models/profile.model'
 import { getProfile, updateProfile } from '../services/profile.service'
 
@@ -72,6 +73,7 @@ async function handleSave(): Promise<void> {
     form.identificationNumber = updated.identificationNumber ?? ''
     form.phone = updated.phone ?? ''
     feedback.value = { type: 'success', message: 'Perfil actualizado correctamente.' }
+    notify('success', 'Perfil actualizado correctamente.')
   } catch (err) {
     feedback.value = {
       type: 'error',
