@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendUserDto } from '@/modules/auth/models/auth.model'
-import { getProfile, updateProfile } from '../profile.service'
+import { getProfile, resolveMediaUrl, updateProfile, uploadAvatar } from '../profile.service'
 
 const sampleUser: BackendUserDto = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -77,5 +77,29 @@ describe('profile.service', () => {
     await expect(updateProfile(sampleUser.id, { firstName: 'X', lastName: '  ' })).rejects.toThrow(
       'Los apellidos no pueden estar vacíos.',
     )
+  })
+
+  it('resolves backend relative media URLs and uploads avatar as FormData', async () => {
+    expect(resolveMediaUrl(null)).toBeNull()
+    expect(resolveMediaUrl('https://cdn.example.com/a.webp')).toBe('https://cdn.example.com/a.webp')
+    expect(resolveMediaUrl('/uploads/avatars/a.webp')).toMatch(/\/uploads\/avatars\/a\.webp$/)
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          user: { ...sampleUser, photoUrl: '/uploads/avatars/u.webp' },
+          photoUrl: '/uploads/avatars/u.webp',
+          photoThumbnailUrl: '/uploads/avatars/u-thumb.webp',
+        }),
+        { status: 201, headers: { 'content-type': 'application/json' } },
+      ),
+    )
+
+    const file = new File(['abc'], 'avatar.png', { type: 'image/png' })
+    const result = await uploadAvatar(file)
+    expect(result.photoUrl).toBe('/uploads/avatars/u.webp')
+    expect(result.photoThumbnailUrl).toBe('/uploads/avatars/u-thumb.webp')
+    const [, init] = fetchMock.mock.calls[0]!
+    expect(init?.body).toBeInstanceOf(FormData)
   })
 })

@@ -83,7 +83,8 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   }
 
   const hasBody = body !== undefined
-  if (hasBody && !headers.has('Content-Type')) {
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData
+  if (hasBody && !isFormData && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json')
   }
 
@@ -97,7 +98,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
   const response = await fetch(buildUrl(path), {
     ...rest,
     headers,
-    body: hasBody ? JSON.stringify(body) : undefined,
+    body: hasBody ? (isFormData ? (body as FormData) : JSON.stringify(body)) : undefined,
   })
 
   const payload = await parseResponseBody(response)

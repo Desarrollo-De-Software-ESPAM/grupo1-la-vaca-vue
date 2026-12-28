@@ -1,6 +1,25 @@
 import type { BackendUserDto } from '@/modules/auth/models/auth.model'
+import { env } from '@/shared/env'
 import { httpClient } from '@/shared/http-client'
 import type { UpdateProfileDto, UserProfile } from '../models/profile.model'
+
+export interface UploadAvatarResponse {
+  user: BackendUserDto
+  photoUrl: string
+  photoThumbnailUrl: string
+}
+
+/**
+ * Resolves a backend-relative media path (e.g. `/uploads/avatars/...`) to an absolute URL.
+ */
+export function resolveMediaUrl(url: string | null | undefined): string | null {
+  if (!url) return null
+  if (/^https?:\/\//i.test(url) || url.startsWith('data:') || url.startsWith('blob:')) {
+    return url
+  }
+  const backendOrigin = env.apiBaseUrl.replace(/\/api\/?$/, '')
+  return `${backendOrigin}${url.startsWith('/') ? url : `/${url}`}`
+}
 
 function mapUserToProfile(dto: BackendUserDto): UserProfile {
   const fullName = `${dto.firstName} ${dto.lastName}`.trim()
@@ -63,4 +82,22 @@ export async function updateProfile(userId: string, payload: UpdateProfileDto): 
 
   const dto = await httpClient.patch<BackendUserDto>(`/users/${userId}`, body)
   return mapUserToProfile(dto)
+}
+
+/**
+ * Uploads a profile avatar via `POST /api/users/me/avatar`.
+ * The backend crops the image into both normal (512x512) and thumbnail (128x128) WebP variants.
+ */
+export async function uploadAvatar(
+  file: File,
+): Promise<{ profile: UserProfile; photoUrl: string; photoThumbnailUrl: string }> {
+  const formData = new FormData()
+  formData.append('file', file)
+
+  const response = await httpClient.post<UploadAvatarResponse>('/users/me/avatar', formData)
+  return {
+    profile: mapUserToProfile(response.user),
+    photoUrl: response.photoUrl,
+    photoThumbnailUrl: response.photoThumbnailUrl,
+  }
 }

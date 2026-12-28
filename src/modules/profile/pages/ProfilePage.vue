@@ -9,8 +9,9 @@ import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import { logout } from '@/modules/auth/services/auth.service'
 import { notify } from '@/shared/notifications'
+import AvatarDropzone from '../components/AvatarDropzone.vue'
 import type { UserProfile } from '../models/profile.model'
-import { getProfile, updateProfile } from '../services/profile.service'
+import { getProfile, updateProfile, uploadAvatar } from '../services/profile.service'
 
 const router = useRouter()
 
@@ -23,6 +24,7 @@ const navLinks: NavbarLink[] = [
 const profile = ref<UserProfile | null>(null)
 const loading = ref(true)
 const saving = ref(false)
+const uploadingAvatar = ref(false)
 const loadError = ref('')
 const feedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -84,6 +86,24 @@ async function handleSave(): Promise<void> {
   }
 }
 
+async function handleAvatarSelect(file: File): Promise<void> {
+  if (!profile.value || uploadingAvatar.value) return
+  uploadingAvatar.value = true
+  feedback.value = null
+
+  try {
+    const result = await uploadAvatar(file)
+    profile.value = result.profile
+    notify('success', 'Foto de perfil actualizada.')
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'No se pudo subir la imagen.'
+    feedback.value = { type: 'error', message }
+    notify('error', message)
+  } finally {
+    uploadingAvatar.value = false
+  }
+}
+
 async function handleLogout(): Promise<void> {
   await logout()
   await router.push('/login')
@@ -116,9 +136,12 @@ onMounted(() => {
     <div v-else-if="profile" class="profile-page__grid">
       <section class="profile-page__card">
         <div class="profile-page__summary">
-          <div class="profile-page__avatar" aria-hidden="true">
-            {{ profile.name.charAt(0).toUpperCase() }}
-          </div>
+          <AvatarDropzone
+            :photo-url="profile.photoUrl"
+            :fallback-initial="profile.name.charAt(0).toUpperCase()"
+            :uploading="uploadingAvatar"
+            @select="handleAvatarSelect"
+          />
           <div class="profile-page__identity">
             <h2 class="profile-page__name">{{ profile.name }}</h2>
             <p class="profile-page__email">{{ profile.email }}</p>
