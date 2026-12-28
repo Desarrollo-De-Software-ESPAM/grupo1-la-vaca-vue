@@ -2,16 +2,16 @@
 import heroIllustration from '@/assets/hero-illustration.webp'
 import { BaseBadge, BaseButton, ProgressBar } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
-import { Navbar } from '@/design-system/organisms'
+import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 
 defineOptions({ name: 'LandingPage' })
 
 const navLinks: NavbarLink[] = [
   { label: '¿Cómo funciona?', to: '#como-funciona' },
-  { label: 'Proyectos', to: '/pools' },
   { label: 'Para la U', to: '#para-la-u' },
   { label: 'Preguntas', to: '#preguntas' },
+  { label: 'Proyectos', to: '/pools' },
 ]
 
 const steps = [
@@ -267,15 +267,7 @@ const faqs = [
       </section>
     </main>
 
-    <footer class="landing-footer">
-      <div class="container landing-footer__inner">
-        <span class="landing-footer__brand">La Vaca · Cuentas claras para tu grupo</span>
-        <div class="landing-footer__links">
-          <RouterLink to="/pools" class="landing-footer__link">Proyectos</RouterLink>
-          <RouterLink to="/login" class="landing-footer__link">Ingresar</RouterLink>
-        </div>
-      </div>
-    </footer>
+    <AppFooter class="landing-footer" />
   </div>
 </template>
 
@@ -696,36 +688,5 @@ const faqs = [
 
 .landing-footer {
   margin-top: auto;
-  padding-block: var(--space-6);
-  border-top: 1px solid var(--color-border);
-  background-color: var(--color-surface);
-
-  &__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
-  }
-
-  &__brand {
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-text);
-  }
-
-  &__links {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-
-  &__link {
-    &:hover {
-      color: var(--color-text);
-      text-decoration: underline;
-    }
-  }
 }
 </style>

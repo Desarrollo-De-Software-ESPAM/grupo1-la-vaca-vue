@@ -3,8 +3,16 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
+import { AppFooter, Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { register } from '../services/auth.service'
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Proyectos', to: '/pools' },
+  { label: 'Ingresar', to: '/login' },
+]
 
 const router = useRouter()
 const loading = ref(false)
@@ -82,6 +90,18 @@ async function handleSubmit(): Promise<void> {
     title="Crear cuenta"
     subtitle="Únete a La Vaca y organiza aportes grupales sin complicaciones."
   >
+    <template #header>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Ingresar"
+        secondary-action-to="/login"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
+
     <form class="register-form" novalidate @submit.prevent="handleSubmit">
       <p v-if="errorMessage" class="register-form__alert" role="alert">
         {{ errorMessage }}
@@ -142,6 +162,10 @@ async function handleSubmit(): Promise<void> {
     <template #footer>
       <span>¿Ya tienes una cuenta? </span>
       <RouterLink to="/login" class="register-form__link">Iniciar sesión</RouterLink>
+    </template>
+
+    <template #page-footer>
+      <AppFooter />
     </template>
   </AuthLayout>
 </template>

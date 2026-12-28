@@ -1,10 +1,16 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { LoginForm } from '@/design-system/organisms'
-import type { LoginFormPayload } from '@/design-system/organisms'
+import { AppFooter, LoginForm, Navbar } from '@/design-system/organisms'
+import type { LoginFormPayload, NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { login } from '../services/auth.service'
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Proyectos', to: '/pools' },
+  { label: 'Registro', to: '/register' },
+]
 
 const router = useRouter()
 const loading = ref(false)
@@ -31,6 +37,18 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
     title="Iniciar sesión"
     subtitle="Accede a tus vacas y gestiona tus aportes en La Vaca."
   >
+    <template #header>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Crear cuenta"
+        secondary-action-to="/register"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
+
     <LoginForm :loading="loading" :error-message="errorMessage" @submit="handleLogin" />
 
     <p class="auth-page__hint">
@@ -40,6 +58,10 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
     <template #footer>
       <span>¿Aún no tienes cuenta? </span>
       <RouterLink to="/register" class="auth-page__link">Crear cuenta</RouterLink>
+    </template>
+
+    <template #page-footer>
+      <AppFooter />
     </template>
   </AuthLayout>
 </template>

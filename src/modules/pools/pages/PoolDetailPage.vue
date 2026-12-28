@@ -3,7 +3,7 @@ import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
-import { Navbar } from '@/design-system/organisms'
+import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import type { Contribution } from '@/modules/contributions/models/contribution.model'
@@ -97,13 +97,19 @@ function goToContribute(): void {
         </section>
       </div>
     </div>
+
+    <template #footer>
+      <AppFooter />
+    </template>
   </DashboardLayout>
 </template>
 
 <style scoped lang="scss">
 .pool-detail-page {
-  padding-block: var(--space-8);
+  width: 100%;
   max-width: 760px;
+  margin-inline: auto;
+  padding-block: var(--space-8);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);

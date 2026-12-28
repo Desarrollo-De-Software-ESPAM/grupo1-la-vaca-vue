@@ -1,8 +1,29 @@
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { LoginForm, Navbar, PoolCard, PoolList } from '../index'
+import { AppFooter, LoginForm, Navbar, PoolCard, PoolList } from '../index'
 
 const globalStubs = { RouterLink: RouterLinkStub }
+
+describe('AppFooter', () => {
+  it('renders default brand text and navigation links', () => {
+    const wrapper = mount(AppFooter, { global: { stubs: globalStubs } })
+    expect(wrapper.text()).toContain('La Vaca · Cuentas claras para tu grupo')
+    const links = wrapper.findAllComponents(RouterLinkStub)
+    expect(links.map((l) => l.props('to'))).toEqual(['/', '/pools', '/login'])
+  })
+
+  it('renders custom brand text and links', () => {
+    const wrapper = mount(AppFooter, {
+      props: {
+        brandText: 'Custom Footer',
+        links: [{ label: 'Perfil', to: '/profile' }],
+      },
+      global: { stubs: globalStubs },
+    })
+    expect(wrapper.text()).toContain('Custom Footer')
+    expect(wrapper.findAllComponents(RouterLinkStub)[0]?.props('to')).toBe('/profile')
+  })
+})
 
 describe('Navbar', () => {
   it('renders brand logo, links (route and anchor), and button actions with emits', async () => {
@@ -30,6 +51,18 @@ describe('Navbar', () => {
     expect(wrapper.get('#navbar-menu').classes()).toContain('navbar__menu--open')
 
     await wrapper.get('a[href="#como-funciona"]').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+    expect(wrapper.get('#navbar-menu').classes()).not.toContain('navbar__menu--open')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    await wrapper.get('.navbar__backdrop').trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('false')
+
+    await toggle.trigger('click')
+    expect(toggle.attributes('aria-expanded')).toBe('true')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
     expect(toggle.attributes('aria-expanded')).toBe('false')
 
     const actionButtons = wrapper.findAll('.navbar__actions button')

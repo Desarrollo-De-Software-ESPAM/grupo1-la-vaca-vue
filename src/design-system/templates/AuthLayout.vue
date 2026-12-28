@@ -12,9 +12,9 @@ withDefaults(defineProps<AuthLayoutProps>(), {
 
 <template>
   <div class="auth-layout">
-    <header v-if="$slots.header" class="auth-layout__header">
+    <div v-if="$slots.header" class="auth-layout__header">
       <slot name="header" />
-    </header>
+    </div>
 
     <main class="auth-layout__main">
       <section class="auth-layout__card">
@@ -34,6 +34,10 @@ withDefaults(defineProps<AuthLayoutProps>(), {
         </footer>
       </section>
     </main>
+
+    <div v-if="$slots['page-footer']" class="auth-layout__page-footer">
+      <slot name="page-footer" />
+    </div>
   </div>
 </template>
 
@@ -48,7 +52,12 @@ withDefaults(defineProps<AuthLayoutProps>(), {
   background-image: var(--color-bg-gradient);
 
   &__header {
-    padding: var(--space-4);
+    width: 100%;
+  }
+
+  &__page-footer {
+    width: 100%;
+    margin-top: auto;
   }
 
   &__main {
