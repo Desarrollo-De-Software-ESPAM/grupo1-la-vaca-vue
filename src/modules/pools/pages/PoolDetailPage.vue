@@ -1,0 +1,132 @@
+<script setup lang="ts">
+import { onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { BaseButton } from '@/design-system/atoms'
+import { MemberChip } from '@/design-system/molecules'
+import type { Contribution } from '@/modules/contributions/models/contribution.model'
+import { getContributionsByPool } from '@/modules/contributions/services/contributions.service'
+import PoolSummary from '../components/PoolSummary.vue'
+import type { Pool } from '../models/pool.model'
+import { getPoolById } from '../services/pools.service'
+
+const route = useRoute()
+const router = useRouter()
+
+const pool = ref<Pool | undefined>(undefined)
+const contributions = ref<Contribution[]>([])
+const loading = ref(true)
+
+onMounted(async () => {
+  const poolId = String(route.params.id ?? '')
+  pool.value = await getPoolById(poolId)
+  if (pool.value) {
+    contributions.value = await getContributionsByPool(poolId)
+  }
+  loading.value = false
+})
+
+function goBack(): void {
+  router.push('/pools')
+}
+
+function goToContribute(): void {
+  if (!pool.value) return
+  router.push(`/pools/${pool.value.id}/contribute`)
+}
+</script>
+
+<template>
+  <main class="container pool-detail-page">
+    <div class="pool-detail-page__top">
+      <BaseButton variant="ghost" size="sm" @click="goBack">
+        ← Volver a mis vacas
+      </BaseButton>
+    </div>
+
+    <p v-if="loading" class="text-secondary">Cargando detalle...</p>
+
+    <section v-else-if="!pool" class="pool-detail-page__empty">
+      <h1>Vaca no encontrada</h1>
+      <p class="text-secondary">No pudimos encontrar la vaca solicitada.</p>
+      <BaseButton variant="primary" @click="goBack">Ir al listado</BaseButton>
+    </section>
+
+    <div v-else class="pool-detail-page__content">
+      <PoolSummary :pool="pool">
+        <template #actions>
+          <BaseButton variant="primary" size="sm" @click="goToContribute">
+            Registrar aporte
+          </BaseButton>
+        </template>
+      </PoolSummary>
+
+      <section class="pool-detail-page__contributions">
+        <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
+
+        <p v-if="contributions.length === 0" class="text-secondary">
+          Aún no hay aportes registrados en esta vaca.
+        </p>
+
+        <ul v-else class="pool-detail-page__chips">
+          <li v-for="item in contributions" :key="item.id">
+            <MemberChip :name="item.contributorName" :amount="item.amount" />
+          </li>
+        </ul>
+      </section>
+    </div>
+  </main>
+</template>
+
+<style scoped lang="scss">
+.pool-detail-page {
+  padding-block: var(--space-8);
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+
+  &__top {
+    display: flex;
+    align-items: center;
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-8);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+  }
+
+  &__contributions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding: var(--space-6);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  &__section-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+}
+</style>
