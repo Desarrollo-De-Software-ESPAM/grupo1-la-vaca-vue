@@ -48,8 +48,8 @@ function validate(): boolean {
 
   if (!form.password) {
     fieldErrors.password = 'Ingresa tu contraseña.'
-  } else if (form.password.length < 6) {
-    fieldErrors.password = 'La contraseña debe tener al menos 6 caracteres.'
+  } else if (form.password.length < 8) {
+    fieldErrors.password = 'La contraseña debe tener al menos 8 caracteres.'
   }
 
   return !fieldErrors.email && !fieldErrors.password

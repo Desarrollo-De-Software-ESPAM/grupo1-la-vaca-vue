@@ -3,15 +3,18 @@ import { login, logout } from '@/modules/auth/services/auth.service'
 import { getProfile, updateProfile } from '../profile.service'
 
 describe('profile.service', () => {
+  const fetchMock = vi.fn<typeof fetch>()
+
   beforeEach(() => {
     vi.useFakeTimers()
+    vi.stubGlobal('fetch', fetchMock)
     localStorage.clear()
   })
 
   afterEach(async () => {
-    const p = logout()
-    await vi.runAllTimersAsync()
-    await p
+    await logout()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
     vi.useRealTimers()
   })
 
@@ -21,9 +24,33 @@ describe('profile.service', () => {
     const initial = await initialPromise
     expect(initial.email).toBe('alex.vazquez@espam.edu.ec')
 
-    const loginPromise = login({ email: 'geovanny.rios@espam.edu.ec', password: 'password123' })
-    await vi.runAllTimersAsync()
-    await loginPromise
+    fetchMock.mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          accessToken: 'jwt-profile-test',
+          user: {
+            id: '550e8400-e29b-41d4-a716-446655440001',
+            firstName: 'Geovanny',
+            lastName: 'Ríos',
+            identificationNumber: '1312345679',
+            email: 'geovanny.rios@espam.edu.ec',
+            phone: null,
+            photoUrl: null,
+            role: 'member',
+            emailVerified: true,
+            isBlocked: false,
+            createdAt: '2026-01-16T12:00:00.000Z',
+            updatedAt: '2026-01-16T12:00:00.000Z',
+          },
+        }),
+        {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        },
+      ),
+    )
+
+    await login({ email: 'geovanny.rios@espam.edu.ec', password: 'password123' })
 
     const syncedPromise = getProfile()
     await vi.runAllTimersAsync()

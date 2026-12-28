@@ -1,27 +1,43 @@
-import type { AuthSession, LoginDto, RegisterDto, User } from '../models/auth.model'
+import { httpClient, setAccessTokenGetter } from '@/shared/http-client'
+import type {
+  AuthApiResponse,
+  AuthenticatedTokenPayload,
+  AuthSession,
+  BackendUserDto,
+  LoginDto,
+  RegisterDto,
+  User,
+} from '../models/auth.model'
 
 const SESSION_STORAGE_KEY = 'la-vaca-session'
 
-const mockUsers: Array<User & { password: string }> = [
-  {
-    id: 'usr-1',
-    name: 'Alex Vázquez',
-    email: 'alex.vazquez@espam.edu.ec',
-    password: 'password123',
-    role: 'organizer',
-    createdAt: '2026-01-15T10:00:00.000Z',
-  },
-  {
-    id: 'usr-2',
-    name: 'Geovanny Ríos',
-    email: 'geovanny.rios@espam.edu.ec',
-    password: 'password123',
-    role: 'member',
-    createdAt: '2026-01-16T12:00:00.000Z',
-  },
-]
-
 let inMemorySession: AuthSession | null = null
+
+function mapBackendUser(dto: BackendUserDto): User {
+  const fullName = `${dto.firstName} ${dto.lastName}`.trim()
+
+  return {
+    id: dto.id,
+    name: fullName || dto.email,
+    firstName: dto.firstName,
+    lastName: dto.lastName,
+    identificationNumber: dto.identificationNumber,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    photoUrl: dto.photoUrl,
+    role: dto.role,
+    emailVerified: dto.emailVerified,
+    isBlocked: dto.isBlocked,
+    createdAt: dto.createdAt,
+  }
+}
+
+function mapAuthResponse(response: AuthApiResponse): AuthSession {
+  return {
+    token: response.accessToken,
+    user: mapBackendUser(response.user),
+  }
+}
 
 function persistSession(session: AuthSession | null): void {
   inMemorySession = session
@@ -52,61 +68,57 @@ export function getCurrentUser(): User | null {
   return getCurrentSession()?.user ?? null
 }
 
-function toPublicUser(record: User & { password?: string }): User {
-  const { password: _password, ...publicUser } = record
-  void _password
-  return publicUser
-}
+setAccessTokenGetter(() => getCurrentSession()?.token ?? null)
 
+/**
+ * Authenticates a user against `POST /api/auth/login` and stores the JWT session.
+ */
 export async function login(payload: LoginDto): Promise<AuthSession> {
-  await new Promise((resolve) => setTimeout(resolve, 250))
-
-  const normalizedEmail = payload.email.trim().toLowerCase()
-  const found = mockUsers.find(
-    (u) => u.email.toLowerCase() === normalizedEmail && u.password === payload.password,
+  const response = await httpClient.post<AuthApiResponse>(
+    '/auth/login',
+    {
+      email: payload.email.trim().toLowerCase(),
+      password: payload.password,
+    },
+    { skipAuth: true },
   )
 
-  if (!found) {
-    throw new Error('Credenciales inválidas. Usa alex.vazquez@espam.edu.ec / password123.')
-  }
-
-  const session: AuthSession = {
-    user: toPublicUser(found),
-    token: `mock-token-${found.id}-${Date.now()}`,
-  }
+  const session = mapAuthResponse(response)
   persistSession(session)
   return session
 }
 
+/**
+ * Registers a new local account against `POST /api/auth/register`.
+ * Only sends strictly allowed properties expected by the backend schema.
+ */
 export async function register(payload: RegisterDto): Promise<AuthSession> {
-  await new Promise((resolve) => setTimeout(resolve, 300))
-
-  const normalizedEmail = payload.email.trim().toLowerCase()
-  const exists = mockUsers.some((u) => u.email.toLowerCase() === normalizedEmail)
-
-  if (exists) {
-    throw new Error('Ya existe una cuenta registrada con ese correo electrónico.')
-  }
-
-  const newRecord: User & { password: string } = {
-    id: `usr-${mockUsers.length + 1}`,
-    name: payload.name.trim(),
-    email: normalizedEmail,
+  const phone = payload.phone?.trim()
+  const requestBody: RegisterDto = {
+    firstName: payload.firstName.trim(),
+    lastName: payload.lastName.trim(),
+    identificationNumber: payload.identificationNumber.trim(),
+    email: payload.email.trim().toLowerCase(),
     password: payload.password,
-    role: 'member',
-    createdAt: new Date().toISOString(),
+    ...(phone ? { phone } : {}),
   }
-  mockUsers.push(newRecord)
 
-  const session: AuthSession = {
-    user: toPublicUser(newRecord),
-    token: `mock-token-${newRecord.id}-${Date.now()}`,
-  }
+  const response = await httpClient.post<AuthApiResponse>('/auth/register', requestBody, {
+    skipAuth: true,
+  })
+
+  const session = mapAuthResponse(response)
   persistSession(session)
   return session
+}
+
+/**
+ * Verifies the active JWT token against `GET /api/auth/me`.
+ */
+export async function fetchAuthenticatedUser(): Promise<AuthenticatedTokenPayload> {
+  return httpClient.get<AuthenticatedTokenPayload>('/auth/me')
 }
 
 export async function logout(): Promise<void> {
-  await new Promise((resolve) => setTimeout(resolve, 100))
   persistSession(null)
 }

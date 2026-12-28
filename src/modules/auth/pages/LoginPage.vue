@@ -51,10 +51,6 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
 
     <LoginForm :loading="loading" :error-message="errorMessage" @submit="handleLogin" />
 
-    <p class="auth-page__hint">
-      Cuenta demo: <strong>alex.vazquez@espam.edu.ec</strong> / <strong>password123</strong>
-    </p>
-
     <template #footer>
       <span>¿Aún no tienes cuenta? </span>
       <RouterLink to="/register" class="auth-page__link">Crear cuenta</RouterLink>
@@ -68,12 +64,6 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
 
 <style scoped lang="scss">
 .auth-page {
-  &__hint {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-    text-align: center;
-  }
-
   &__link {
     color: var(--color-secondary);
     font-weight: var(--font-weight-semibold);

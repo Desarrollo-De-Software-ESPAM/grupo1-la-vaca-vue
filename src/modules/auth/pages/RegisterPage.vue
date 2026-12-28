@@ -6,6 +6,7 @@ import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
+import { validatePasswordStrength } from '@/shared/validators'
 import { register } from '../services/auth.service'
 
 const navLinks: NavbarLink[] = [
@@ -20,46 +21,82 @@ const errorMessage = ref('')
 const touched = ref(false)
 
 const form = reactive({
-  name: '',
+  firstName: '',
+  lastName: '',
+  identificationNumber: '',
   email: '',
+  phone: '',
   password: '',
   confirmPassword: '',
 })
 
 const errors = reactive({
-  name: '',
+  firstName: '',
+  lastName: '',
+  identificationNumber: '',
   email: '',
+  phone: '',
   password: '',
   confirmPassword: '',
 })
 
 function validate(): boolean {
-  errors.name = ''
+  errors.firstName = ''
+  errors.lastName = ''
+  errors.identificationNumber = ''
   errors.email = ''
+  errors.phone = ''
   errors.password = ''
   errors.confirmPassword = ''
 
-  if (!form.name.trim()) {
-    errors.name = 'Ingresa tu nombre completo.'
+  const firstName = form.firstName.trim()
+  if (!firstName) {
+    errors.firstName = 'Ingresa tus nombres.'
+  } else if (firstName.length > 100) {
+    errors.firstName = 'Los nombres no pueden superar los 100 caracteres.'
   }
 
-  if (!form.email.trim()) {
+  const lastName = form.lastName.trim()
+  if (!lastName) {
+    errors.lastName = 'Ingresa tus apellidos.'
+  } else if (lastName.length > 100) {
+    errors.lastName = 'Los apellidos no pueden superar los 100 caracteres.'
+  }
+
+  const identificationNumber = form.identificationNumber.trim()
+  if (!identificationNumber) {
+    errors.identificationNumber = 'Ingresa tu número de identificación.'
+  } else if (identificationNumber.length < 5 || identificationNumber.length > 30) {
+    errors.identificationNumber = 'La identificación debe tener entre 5 y 30 caracteres.'
+  }
+
+  const email = form.email.trim()
+  if (!email) {
     errors.email = 'Ingresa tu correo electrónico.'
-  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+  } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     errors.email = 'Ingresa un correo electrónico válido.'
   }
 
-  if (!form.password) {
-    errors.password = 'Crea una contraseña.'
-  } else if (form.password.length < 6) {
-    errors.password = 'La contraseña debe tener al menos 6 caracteres.'
+  const phone = form.phone.trim()
+  if (phone && (phone.length < 7 || phone.length > 20)) {
+    errors.phone = 'El teléfono debe tener entre 7 y 20 caracteres.'
   }
+
+  errors.password = validatePasswordStrength(form.password)
 
   if (form.confirmPassword !== form.password) {
     errors.confirmPassword = 'Las contraseñas no coinciden.'
   }
 
-  return !errors.name && !errors.email && !errors.password && !errors.confirmPassword
+  return (
+    !errors.firstName &&
+    !errors.lastName &&
+    !errors.identificationNumber &&
+    !errors.email &&
+    !errors.phone &&
+    !errors.password &&
+    !errors.confirmPassword
+  )
 }
 
 async function handleSubmit(): Promise<void> {
@@ -71,9 +108,12 @@ async function handleSubmit(): Promise<void> {
 
   try {
     await register({
-      name: form.name,
+      firstName: form.firstName,
+      lastName: form.lastName,
+      identificationNumber: form.identificationNumber,
       email: form.email,
       password: form.password,
+      ...(form.phone.trim() ? { phone: form.phone } : {}),
     })
     await router.push('/profile')
   } catch (err) {
@@ -108,12 +148,34 @@ async function handleSubmit(): Promise<void> {
       </p>
 
       <FormField
-        id="register-name"
-        v-model="form.name"
-        label="Nombre completo"
-        placeholder="Alex Vázquez"
-        autocomplete="name"
-        :error="touched ? errors.name : ''"
+        id="register-first-name"
+        v-model="form.firstName"
+        label="Nombres"
+        placeholder="Alex"
+        autocomplete="given-name"
+        :error="touched ? errors.firstName : ''"
+        :disabled="loading"
+        required
+      />
+
+      <FormField
+        id="register-last-name"
+        v-model="form.lastName"
+        label="Apellidos"
+        placeholder="Vázquez"
+        autocomplete="family-name"
+        :error="touched ? errors.lastName : ''"
+        :disabled="loading"
+        required
+      />
+
+      <FormField
+        id="register-identification"
+        v-model="form.identificationNumber"
+        label="Número de identificación"
+        placeholder="1312345678"
+        autocomplete="off"
+        :error="touched ? errors.identificationNumber : ''"
         :disabled="loading"
         required
       />
@@ -131,11 +193,22 @@ async function handleSubmit(): Promise<void> {
       />
 
       <FormField
+        id="register-phone"
+        v-model="form.phone"
+        type="tel"
+        label="Teléfono (opcional)"
+        placeholder="+593 99 000 0000"
+        autocomplete="tel"
+        :error="touched ? errors.phone : ''"
+        :disabled="loading"
+      />
+
+      <FormField
         id="register-password"
         v-model="form.password"
         type="password"
         label="Contraseña"
-        placeholder="Mínimo 6 caracteres"
+        placeholder="Mínimo 8 caracteres, mayús., minús., número y símbolo"
         autocomplete="new-password"
         :error="touched ? errors.password : ''"
         :disabled="loading"

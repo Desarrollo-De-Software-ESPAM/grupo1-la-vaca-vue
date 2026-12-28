@@ -156,7 +156,7 @@ describe('LoginForm', () => {
     await wrapper.get('#login-password').setValue('123')
     await wrapper.get('form').trigger('submit')
     expect(wrapper.text()).toContain('Ingresa un correo electrónico válido.')
-    expect(wrapper.text()).toContain('La contraseña debe tener al menos 6 caracteres.')
+    expect(wrapper.text()).toContain('La contraseña debe tener al menos 8 caracteres.')
     expect(wrapper.emitted('submit')).toBeUndefined()
   })
 
