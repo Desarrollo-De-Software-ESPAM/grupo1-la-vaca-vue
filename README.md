@@ -20,7 +20,7 @@ src/
 │   ├── molecules/     # FormField, VacaProgress, MemberChip
 │   ├── organisms/     # Navbar, PoolCard, PoolList, LoginForm
 │   └── templates/     # AuthLayout, DashboardLayout
-├── modules/           # Screaming Architecture por dominio (auth, pools, contributions, profile)
+├── modules/           # Screaming Architecture por dominio (landing, auth, pools, contributions, profile)
 └── core/              # Configuración global, rutas y conexión con API
 ```
 
@@ -28,22 +28,28 @@ src/
 
 | Integrante | Cuenta GitHub | Responsabilidad |
 |---|---|---|
-| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `pools` y `contributions` |
-| Alex Vázquez | `winnova2026EC` | Organismos (`Navbar`, `PoolCard`, `PoolList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `profile` |
+| Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `pools` (vacas) y `contributions` (aportes) |
+| Alex Vázquez | `Winnova26EC` | Organismos (`Navbar`, `PoolCard`, `PoolList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `landing`, `auth` y `profile` |
 
 ## Módulos y Pantallas
 
-- `pools` ✅:
+- `landing`:
+  - `LandingPage` (`/`) — Pantalla de inicio según mockup
+- `pools` (vacas):
   - `PoolListPage` (`/pools`) — Listado de vacas
   - `PoolCreatePage` (`/pools/new`) — Crear nueva vaca
   - `PoolDetailPage` (`/pools/:id`) — Detalle de vaca y aportes recientes
-- `contributions` ✅:
+- `contributions` (aportes):
   - `ContributionCreatePage` (`/pools/:id/contribute`) — Registrar aporte
-- `auth` ✅:
+- `auth`:
   - `LoginPage` (`/login`) — Inicio de sesión
   - `RegisterPage` (`/register`) — Registro de usuario
-- `profile` ✅:
+- `profile`:
   - `ProfilePage` (`/profile`) — Perfil y edición de datos del usuario
+
+## Empaquetado (.zip)
+
+Al generar el archivo `.zip` para entrega, excluir **`node_modules/`**, **`dist/`** y archivos temporales.
 
 ## Comandos de Desarrollo
 

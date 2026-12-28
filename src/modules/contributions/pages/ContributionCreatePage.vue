@@ -3,12 +3,21 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
+import { Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { DashboardLayout } from '@/design-system/templates'
 import type { Pool } from '@/modules/pools/models/pool.model'
 import { getPoolById } from '@/modules/pools/services/pools.service'
 import { createContribution } from '../services/contributions.service'
 
 const route = useRoute()
 const router = useRouter()
+
+const navLinks: NavbarLink[] = [
+  { label: 'Inicio', to: '/' },
+  { label: 'Mis vacas', to: '/pools' },
+  { label: 'Perfil', to: '/profile' },
+]
 
 const poolId = String(route.params.id ?? '')
 const pool = ref<Pool | undefined>(undefined)
@@ -65,59 +74,73 @@ function goBack(): void {
 </script>
 
 <template>
-  <main class="container contribution-create-page">
-    <div class="contribution-create-page__top">
-      <BaseButton variant="ghost" size="sm" @click="goBack">
-        ← Volver a la vaca
-      </BaseButton>
+  <DashboardLayout>
+    <template #navbar>
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        secondary-action-label="Ingresar"
+        secondary-action-to="/login"
+        action-label="Crear Vaca"
+        action-to="/pools/new"
+      />
+    </template>
+
+    <div class="contribution-create-page">
+      <div class="contribution-create-page__top">
+        <BaseButton variant="ghost" size="sm" @click="goBack">
+          ← Volver a la vaca
+        </BaseButton>
+      </div>
+
+      <section class="contribution-create-page__card">
+        <header class="contribution-create-page__header">
+          <h1 class="contribution-create-page__title">Registrar aporte</h1>
+          <p class="contribution-create-page__subtitle">
+            {{ pool ? `Aportando a: ${pool.name}` : 'Ingresa los datos del aporte.' }}
+          </p>
+        </header>
+
+        <form class="contribution-create-page__form" novalidate @submit.prevent="handleSubmit">
+          <FormField
+            id="contributor-name"
+            v-model="form.contributorName"
+            label="Tu nombre"
+            placeholder="Ej. Mateo"
+            :error="errors.contributorName"
+            required
+          />
+
+          <FormField
+            id="contribution-amount"
+            v-model="form.amount"
+            label="Monto ($ USD)"
+            type="number"
+            placeholder="10"
+            :error="errors.amount"
+            required
+          />
+
+          <FormField
+            id="contribution-note"
+            v-model="form.note"
+            label="Nota (opcional)"
+            placeholder="Ej. Transferencia Banco Pichincha"
+          />
+
+          <div class="contribution-create-page__actions">
+            <BaseButton variant="outline" type="button" @click="goBack">
+              Cancelar
+            </BaseButton>
+            <BaseButton variant="primary" type="submit" :loading="submitting">
+              Confirmar aporte
+            </BaseButton>
+          </div>
+        </form>
+      </section>
     </div>
-
-    <section class="contribution-create-page__card">
-      <header class="contribution-create-page__header">
-        <h1 class="contribution-create-page__title">Registrar aporte</h1>
-        <p class="contribution-create-page__subtitle">
-          {{ pool ? `Aportando a: ${pool.name}` : 'Ingresa los datos del aporte.' }}
-        </p>
-      </header>
-
-      <form class="contribution-create-page__form" novalidate @submit.prevent="handleSubmit">
-        <FormField
-          id="contributor-name"
-          v-model="form.contributorName"
-          label="Tu nombre"
-          placeholder="Ej. Mateo"
-          :error="errors.contributorName"
-          required
-        />
-
-        <FormField
-          id="contribution-amount"
-          v-model="form.amount"
-          label="Monto ($ USD)"
-          type="number"
-          placeholder="10"
-          :error="errors.amount"
-          required
-        />
-
-        <FormField
-          id="contribution-note"
-          v-model="form.note"
-          label="Nota (opcional)"
-          placeholder="Ej. Transferencia Banco Pichincha"
-        />
-
-        <div class="contribution-create-page__actions">
-          <BaseButton variant="outline" type="button" @click="goBack">
-            Cancelar
-          </BaseButton>
-          <BaseButton variant="primary" type="submit" :loading="submitting">
-            Confirmar aporte
-          </BaseButton>
-        </div>
-      </form>
-    </section>
-  </main>
+  </DashboardLayout>
 </template>
 
 <style scoped lang="scss">
