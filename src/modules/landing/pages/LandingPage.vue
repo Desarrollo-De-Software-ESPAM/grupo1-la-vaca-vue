@@ -7,8 +7,10 @@ import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import { isAuthenticated } from '@/modules/auth/services/auth.service'
-import type { Pool } from '@/modules/pools/models/pool.model'
-import { getPools } from '@/modules/pools/services/pools.service'
+import type { Contribution } from '@/modules/contributions/models/contribution.model'
+import { getContributionsByPool } from '@/modules/contributions/services/contributions.service'
+import type { Pool, PoolMember } from '@/modules/pools/models/pool.model'
+import { getPoolMembers, getPools } from '@/modules/pools/services/pools.service'
 
 defineOptions({ name: 'LandingPage' })
 
@@ -36,7 +38,13 @@ const footerLinks = computed(() =>
       ],
 )
 
+interface LatestContributionToast {
+  name: string
+  amount: number
+}
+
 const userPools = ref<Pool[]>([])
+const latestContribution = ref<LatestContributionToast | null>(null)
 const loadingPools = ref(false)
 
 const primaryPool = computed(() => userPools.value[0])
@@ -47,17 +55,69 @@ function getPoolPercentage(pool: Pool): number {
   return Math.min(100, Math.round((pool.collectedAmount / pool.goalAmount) * 100))
 }
 
+function resolveMemberFirstName(
+  member: PoolMember | undefined,
+  fallback: string,
+): string {
+  return (
+    member?.firstName?.trim() ||
+    member?.lastName?.trim() ||
+    member?.email?.split('@')[0] ||
+    fallback
+  )
+}
+
+function selectLatestContribution(contributions: Contribution[]): Contribution | undefined {
+  const sorted = [...contributions].sort(
+    (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+  )
+  return (
+    sorted.find((item) => item.status === 'approved') ??
+    sorted.find((item) => item.status !== 'rejected')
+  )
+}
+
+async function loadLatestContribution(pools: Pool[]): Promise<void> {
+  const candidates = pools.filter((pool) => pool.contributionsCount > 0)
+  for (const pool of candidates) {
+    try {
+      const [contributions, members] = await Promise.all([
+        getContributionsByPool(pool.id),
+        getPoolMembers(pool.id),
+      ])
+      const latest = selectLatestContribution(contributions)
+      if (!latest) continue
+      const member = members.find((item) => item.userId === latest.userId)
+      latestContribution.value = {
+        name: resolveMemberFirstName(member, latest.contributorName),
+        amount: latest.amount,
+      }
+      return
+    } catch {
+      continue
+    }
+  }
+  latestContribution.value = null
+}
+
 async function loadAuthenticatedPools(): Promise<void> {
   if (!isAuthenticated.value) {
     userPools.value = []
+    latestContribution.value = null
     return
   }
 
   loadingPools.value = true
   try {
     userPools.value = await getPools()
+    if (userPools.value.length > 0) {
+      await loadLatestContribution(userPools.value)
+    } else {
+      latestContribution.value = null
+    }
   } catch {
     userPools.value = []
+    latestContribution.value = null
   } finally {
     loadingPools.value = false
   }
@@ -237,6 +297,13 @@ const faqs = [
                     <span class="floating-card__star" aria-hidden="true">★</span>
                   </div>
                 </article>
+
+                <div v-if="latestContribution" class="landing-visual__toast">
+                  <MemberChip
+                    :name="latestContribution.name"
+                    :amount="latestContribution.amount"
+                  />
+                </div>
               </template>
             </div>
 
