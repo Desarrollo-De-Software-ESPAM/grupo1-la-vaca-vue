@@ -1,21 +1,15 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
-import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { notify } from '@/shared/notifications'
 import { validatePasswordStrength } from '@/shared/validators'
 import { register } from '../services/auth.service'
 
-const navLinks: NavbarLink[] = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Proyectos', to: '/pools' },
-  { label: 'Ingresar', to: '/login' },
-]
-
+const route = useRoute()
 const router = useRouter()
 const loading = ref(false)
 const errorMessage = ref('')
@@ -117,7 +111,12 @@ async function handleSubmit(): Promise<void> {
       ...(form.phone.trim() ? { phone: form.phone } : {}),
     })
     notify('success', '¡Cuenta creada! Bienvenido a La Vaca.')
-    await router.push('/profile')
+    const redirectParam = typeof route.query.redirect === 'string' ? route.query.redirect : ''
+    const target =
+      redirectParam.startsWith('/') && !redirectParam.startsWith('//')
+        ? redirectParam
+        : '/profile'
+    await router.push(target)
   } catch (err) {
     errorMessage.value =
       err instanceof Error ? err.message : 'No se pudo completar el registro. Intenta nuevamente.'
@@ -137,11 +136,10 @@ async function handleSubmit(): Promise<void> {
       <Navbar
         brand="La Vaca"
         brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear Vaca"
-        action-to="/pools/new"
+        secondary-action-label="Inicio"
+        secondary-action-to="/"
+        action-label="Ingresar"
+        action-to="/login"
       />
     </template>
 
@@ -245,7 +243,7 @@ async function handleSubmit(): Promise<void> {
     </template>
 
     <template #page-footer>
-      <AppFooter />
+      <AppFooter :links="[{ label: 'Inicio', to: '/' }]" />
     </template>
   </AuthLayout>
 </template>

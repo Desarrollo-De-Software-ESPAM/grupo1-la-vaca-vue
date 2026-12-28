@@ -3,17 +3,11 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { AppFooter, Navbar } from '@/design-system/organisms'
-import type { NavbarLink } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { isAuthenticated, verifyEmail } from '../services/auth.service'
 
 const route = useRoute()
 const router = useRouter()
-
-const navLinks: NavbarLink[] = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Ingresar', to: '/login' },
-]
 
 const token = computed(() => String(route.query.token ?? '').trim())
 const status = ref<'loading' | 'success' | 'error'>('loading')
@@ -53,11 +47,10 @@ function handleContinue(): void {
       <Navbar
         brand="La Vaca"
         brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear cuenta"
-        action-to="/register"
+        secondary-action-label="Inicio"
+        secondary-action-to="/"
+        action-label="Ingresar"
+        action-to="/login"
       />
     </template>
 
@@ -89,7 +82,7 @@ function handleContinue(): void {
     </div>
 
     <template #page-footer>
-      <AppFooter />
+      <AppFooter :links="[{ label: 'Inicio', to: '/' }]" />
     </template>
   </AuthLayout>
 </template>

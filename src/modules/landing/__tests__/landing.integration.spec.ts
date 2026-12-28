@@ -47,9 +47,14 @@ describe('LandingPage integration', () => {
     expect(wrapper.find('a[href="#como-funciona"]').exists()).toBe(true)
     expect(wrapper.find('a[href="#para-la-u"]').exists()).toBe(true)
     expect(wrapper.find('a[href="#preguntas"]').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Proyectos')
+    expect(wrapper.get('header').text()).not.toContain('Proyectos')
+    expect(wrapper.get('footer').text()).not.toContain('Proyectos')
     expect(wrapper.text()).toContain('Ingresar')
-    expect(wrapper.text()).toContain('Crear Vaca')
+    expect(wrapper.text()).toContain('Crear cuenta')
+    expect(wrapper.get('footer').text()).toContain('Ingresar')
+    expect(wrapper.get('.landing-hero__cta').attributes('href')).toBe(
+      '/register?redirect=/pools/new',
+    )
     expect(wrapper.text()).toContain('Pizza de viernes de estudio')
     expect(wrapper.text()).toContain('Fondo para el paseo de la U')
     expect(wrapper.text()).toContain('Mateo')
@@ -97,6 +102,9 @@ describe('LandingPage integration', () => {
     await flushPromises()
 
     expect(wrapper.get('header').text()).not.toContain('Ingresar')
+    expect(wrapper.get('header').text()).toContain('Proyectos')
+    expect(wrapper.get('footer').text()).not.toContain('Ingresar')
+    expect(wrapper.get('footer').text()).toContain('Proyectos')
     expect(wrapper.get('button.user-menu__trigger').text()).toBe('A')
     expect(wrapper.text()).toContain('Aún no tienes vacas activas')
     expect(wrapper.text()).toContain('Crear mi primera vaca')

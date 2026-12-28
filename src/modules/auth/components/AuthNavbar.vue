@@ -12,6 +12,8 @@ export interface AuthNavbarProps {
   links?: NavbarLink[]
   actionLabel?: string
   actionTo?: string
+  guestActionLabel?: string
+  guestActionTo?: string
   secondaryActionLabel?: string
   secondaryActionTo?: string
 }
@@ -20,6 +22,8 @@ withDefaults(defineProps<AuthNavbarProps>(), {
   links: () => [],
   actionLabel: 'Crear Vaca',
   actionTo: '/pools/new',
+  guestActionLabel: 'Crear cuenta',
+  guestActionTo: '/register',
   secondaryActionLabel: 'Ingresar',
   secondaryActionTo: '/login',
 })
@@ -37,7 +41,11 @@ async function handleLogout(): Promise<void> {
   <Navbar brand="La Vaca" brand-to="/" :links="links">
     <template #actions>
       <template v-if="currentUser">
-        <RouterLink v-if="actionLabel && actionTo" :to="actionTo" class="auth-navbar__action">
+        <RouterLink
+          v-if="actionLabel && actionTo"
+          :to="actionTo"
+          class="auth-navbar__action"
+        >
           <BaseButton variant="primary" size="sm" block>
             {{ actionLabel }}
           </BaseButton>
@@ -61,9 +69,13 @@ async function handleLogout(): Promise<void> {
             {{ secondaryActionLabel }}
           </BaseButton>
         </RouterLink>
-        <RouterLink v-if="actionLabel && actionTo" :to="actionTo" class="auth-navbar__action">
+        <RouterLink
+          v-if="guestActionLabel && guestActionTo"
+          :to="guestActionTo"
+          class="auth-navbar__action"
+        >
           <BaseButton variant="primary" size="sm" block>
-            {{ actionLabel }}
+            {{ guestActionLabel }}
           </BaseButton>
         </RouterLink>
       </template>

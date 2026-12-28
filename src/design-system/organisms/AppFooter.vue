@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { computed } from 'vue'
+
 defineOptions({ name: 'AppFooter' })
 
 export interface FooterLink {
@@ -9,16 +11,22 @@ export interface FooterLink {
 export interface AppFooterProps {
   brandText?: string
   links?: FooterLink[]
+  hideLoginLink?: boolean
 }
 
-withDefaults(defineProps<AppFooterProps>(), {
+const props = withDefaults(defineProps<AppFooterProps>(), {
   brandText: 'La Vaca · Cuentas claras para tu grupo',
   links: () => [
     { label: 'Inicio', to: '/' },
     { label: 'Proyectos', to: '/pools' },
     { label: 'Ingresar', to: '/login' },
   ],
+  hideLoginLink: false,
 })
+
+const visibleLinks = computed(() =>
+  props.hideLoginLink ? props.links.filter((link) => link.to !== '/login') : props.links,
+)
 </script>
 
 <template>
@@ -26,8 +34,13 @@ withDefaults(defineProps<AppFooterProps>(), {
     <div class="container app-footer__inner">
       <span class="app-footer__brand">{{ brandText }}</span>
 
-      <nav v-if="links.length" class="app-footer__links" aria-label="Navegación de pie de página">
-        <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="app-footer__link">
+      <nav v-if="visibleLinks.length" class="app-footer__links" aria-label="Navegación de pie de página">
+        <RouterLink
+          v-for="link in visibleLinks"
+          :key="link.to"
+          :to="link.to"
+          class="app-footer__link"
+        >
           {{ link.label }}
         </RouterLink>
       </nav>

@@ -251,7 +251,7 @@ onMounted(() => {
     </div>
 
     <template #footer>
-      <AppFooter />
+      <AppFooter hide-login-link />
     </template>
   </DashboardLayout>
 </template>

@@ -94,7 +94,7 @@ function goToDetail(poolId: string): void {
     </div>
 
     <template #footer>
-      <AppFooter />
+      <AppFooter hide-login-link />
     </template>
   </DashboardLayout>
 </template>

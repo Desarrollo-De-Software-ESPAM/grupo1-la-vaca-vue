@@ -2,16 +2,10 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { AppFooter, LoginForm, Navbar } from '@/design-system/organisms'
-import type { LoginFormPayload, NavbarLink } from '@/design-system/organisms'
+import type { LoginFormPayload } from '@/design-system/organisms'
 import { AuthLayout } from '@/design-system/templates'
 import { notify } from '@/shared/notifications'
 import { login } from '../services/auth.service'
-
-const navLinks: NavbarLink[] = [
-  { label: 'Inicio', to: '/' },
-  { label: 'Proyectos', to: '/pools' },
-  { label: 'Registro', to: '/register' },
-]
 
 const router = useRouter()
 const loading = ref(false)
@@ -43,11 +37,10 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
       <Navbar
         brand="La Vaca"
         brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Crear cuenta"
-        secondary-action-to="/register"
-        action-label="Crear Vaca"
-        action-to="/pools/new"
+        secondary-action-label="Inicio"
+        secondary-action-to="/"
+        action-label="Crear cuenta"
+        action-to="/register"
       />
     </template>
 
@@ -65,7 +58,7 @@ async function handleLogin(payload: LoginFormPayload): Promise<void> {
     </template>
 
     <template #page-footer>
-      <AppFooter />
+      <AppFooter :links="[{ label: 'Inicio', to: '/' }]" />
     </template>
   </AuthLayout>
 </template>
