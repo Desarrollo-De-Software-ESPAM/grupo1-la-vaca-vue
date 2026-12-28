@@ -4,6 +4,8 @@ import {
   dismissNotification,
   notifications,
   notify,
+  pauseNotification,
+  resumeNotification,
 } from '../notifications'
 
 describe('notifications store', () => {
@@ -35,6 +37,23 @@ describe('notifications store', () => {
     expect(notifications.value).toHaveLength(1)
 
     vi.advanceTimersByTime(1000)
+    expect(notifications.value).toHaveLength(0)
+  })
+
+  it('pauses countdown on hover and resumes remaining time on leave', () => {
+    const id = notify('success', 'Pausable', { duration: 2000 })
+
+    vi.advanceTimersByTime(800)
+    pauseNotification(id)
+
+    vi.advanceTimersByTime(5000)
+    expect(notifications.value).toHaveLength(1)
+
+    resumeNotification(id)
+    vi.advanceTimersByTime(1199)
+    expect(notifications.value).toHaveLength(1)
+
+    vi.advanceTimersByTime(1)
     expect(notifications.value).toHaveLength(0)
   })
 })

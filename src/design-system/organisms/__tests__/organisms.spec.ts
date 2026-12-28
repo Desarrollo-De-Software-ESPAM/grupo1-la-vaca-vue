@@ -247,6 +247,12 @@ describe('ToastContainer', () => {
     const closeButtons = wrapper.findAll('button.toast__close')
     await closeButtons[0]?.trigger('click')
     expect(wrapper.emitted('dismiss')).toEqual([[1]])
+
+    const toast = wrapper.get('.toast')
+    await toast.trigger('mouseenter')
+    await toast.trigger('mouseleave')
+    expect(wrapper.emitted('pause')).toEqual([[1]])
+    expect(wrapper.emitted('resume')).toEqual([[1]])
   })
 })
 

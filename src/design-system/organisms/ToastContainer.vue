@@ -11,6 +11,8 @@ defineProps<ToastContainerProps>()
 
 const emit = defineEmits<{
   dismiss: [id: number]
+  pause: [id: number]
+  resume: [id: number]
 }>()
 </script>
 
@@ -23,6 +25,8 @@ const emit = defineEmits<{
         class="toast"
         :class="`toast--${item.type}`"
         :role="item.type === 'error' ? 'alert' : 'status'"
+        @mouseenter="emit('pause', item.id)"
+        @mouseleave="emit('resume', item.id)"
       >
         <span class="toast__icon" aria-hidden="true">
           <svg
