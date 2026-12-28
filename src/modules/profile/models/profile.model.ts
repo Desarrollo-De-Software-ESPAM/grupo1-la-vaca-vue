@@ -17,3 +17,8 @@ export interface UpdateProfileDto {
   phone?: string | null
   photoUrl?: string | null
 }
+
+export interface ChangePasswordDto {
+  currentPassword: string
+  newPassword: string
+}

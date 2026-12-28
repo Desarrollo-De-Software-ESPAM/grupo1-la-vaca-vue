@@ -1,7 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendUserDto } from '@/modules/auth/models/auth.model'
 import { currentUser, logout } from '@/modules/auth/services/auth.service'
-import { getProfile, resolveMediaUrl, updateProfile, uploadAvatar } from '../profile.service'
+import {
+  changePassword,
+  getProfile,
+  resolveMediaUrl,
+  updateProfile,
+  uploadAvatar,
+} from '../profile.service'
 
 const sampleUser: BackendUserDto = {
   id: '550e8400-e29b-41d4-a716-446655440000',
@@ -110,5 +116,39 @@ describe('profile.service', () => {
     expect(currentUser.value?.photoUrl).toBe('/uploads/avatars/u.webp')
     const [, init] = fetchMock.mock.calls[0]!
     expect(init?.body).toBeInstanceOf(FormData)
+  })
+
+  it('validates and sends PATCH /users/me/password when changing password', async () => {
+    await expect(changePassword({ currentPassword: '', newPassword: 'NewPassword123' })).rejects.toThrow(
+      'Ingresa tu contraseña actual.',
+    )
+    await expect(
+      changePassword({ currentPassword: 'OldPassword123', newPassword: 'short' }),
+    ).rejects.toThrow('La nueva contraseña debe tener al menos 8 caracteres.')
+    await expect(
+      changePassword({ currentPassword: 'SamePassword123', newPassword: 'SamePassword123' }),
+    ).rejects.toThrow('La nueva contraseña debe ser diferente a la actual.')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Password updated successfully' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    const result = await changePassword({
+      currentPassword: 'OldPassword123',
+      newPassword: 'NewPassword456',
+    })
+    expect(result).toEqual({ message: 'Password updated successfully' })
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toMatch(/\/users\/me\/password$/)
+    expect(init?.method).toBe('PATCH')
+    expect(init?.body).toBe(
+      JSON.stringify({
+        currentPassword: 'OldPassword123',
+        newPassword: 'NewPassword456',
+      }),
+    )
   })
 })

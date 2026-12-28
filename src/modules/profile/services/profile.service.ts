@@ -2,7 +2,7 @@ import type { BackendUserDto } from '@/modules/auth/models/auth.model'
 import { updateSessionUser } from '@/modules/auth/services/auth.service'
 import { env } from '@/shared/env'
 import { httpClient } from '@/shared/http-client'
-import type { UpdateProfileDto, UserProfile } from '../models/profile.model'
+import type { ChangePasswordDto, UpdateProfileDto, UserProfile } from '../models/profile.model'
 
 export interface UploadAvatarResponse {
   user: BackendUserDto
@@ -85,6 +85,26 @@ export async function updateProfile(userId: string, payload: UpdateProfileDto): 
   const dto = await httpClient.patch<BackendUserDto>(`/users/${userId}`, body)
   updateSessionUser(dto)
   return mapUserToProfile(dto)
+}
+
+/**
+ * Updates the authenticated user's password via `PATCH /api/users/me/password`.
+ */
+export async function changePassword(payload: ChangePasswordDto): Promise<{ message: string }> {
+  if (!payload.currentPassword) {
+    throw new Error('Ingresa tu contraseña actual.')
+  }
+  if (payload.newPassword.length < 8) {
+    throw new Error('La nueva contraseña debe tener al menos 8 caracteres.')
+  }
+  if (payload.currentPassword === payload.newPassword) {
+    throw new Error('La nueva contraseña debe ser diferente a la actual.')
+  }
+
+  return httpClient.patch<{ message: string }>('/users/me/password', {
+    currentPassword: payload.currentPassword,
+    newPassword: payload.newPassword,
+  })
 }
 
 /**
