@@ -14,6 +14,8 @@ export interface NavbarProps {
   links?: NavbarLink[]
   actionLabel?: string
   actionTo?: string
+  secondaryActionLabel?: string
+  secondaryActionTo?: string
 }
 
 withDefaults(defineProps<NavbarProps>(), {
@@ -22,10 +24,13 @@ withDefaults(defineProps<NavbarProps>(), {
   links: () => [],
   actionLabel: undefined,
   actionTo: undefined,
+  secondaryActionLabel: undefined,
+  secondaryActionTo: undefined,
 })
 
 const emit = defineEmits<{
   action: []
+  'secondary-action': []
 }>()
 </script>
 
@@ -41,12 +46,7 @@ const emit = defineEmits<{
 
       <nav v-if="links.length || $slots.links" class="navbar__nav" aria-label="Navegación principal">
         <slot name="links">
-          <RouterLink
-            v-for="link in links"
-            :key="link.to"
-            :to="link.to"
-            class="navbar__link"
-          >
+          <RouterLink v-for="link in links" :key="link.to" :to="link.to" class="navbar__link">
             {{ link.label }}
           </RouterLink>
         </slot>
@@ -54,14 +54,28 @@ const emit = defineEmits<{
 
       <div class="navbar__actions">
         <slot name="actions">
+          <RouterLink v-if="secondaryActionLabel && secondaryActionTo" :to="secondaryActionTo">
+            <BaseButton variant="ghost" size="sm">
+              {{ secondaryActionLabel }}
+            </BaseButton>
+          </RouterLink>
+          <BaseButton
+            v-else-if="secondaryActionLabel"
+            variant="ghost"
+            size="sm"
+            @click="emit('secondary-action')"
+          >
+            {{ secondaryActionLabel }}
+          </BaseButton>
+
           <RouterLink v-if="actionLabel && actionTo" :to="actionTo">
-            <BaseButton variant="secondary" size="sm">
+            <BaseButton variant="primary" size="sm">
               {{ actionLabel }}
             </BaseButton>
           </RouterLink>
           <BaseButton
             v-else-if="actionLabel"
-            variant="secondary"
+            variant="primary"
             size="sm"
             @click="emit('action')"
           >

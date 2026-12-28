@@ -114,3 +114,4 @@ withDefaults(defineProps<AuthLayoutProps>(), {
   }
 }
 </style>
+
