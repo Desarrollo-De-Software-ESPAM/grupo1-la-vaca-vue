@@ -18,9 +18,9 @@ src/
 ├── design-system/     # Sistema de diseño propio (Atomic Design)
 │   ├── atoms/         # BaseButton, BaseInput, BaseLabel, BaseBadge, ProgressBar, BaseChip
 │   ├── molecules/     # FormField, VacaProgress, MemberChip
-│   ├── organisms/     # (En progreso) Navbar, VacaCard, VacaList, LoginForm
-│   └── templates/     # (En progreso) AuthLayout, DashboardLayout
-├── modules/           # Screaming Architecture por dominio (auth, vacas, aportes, perfil)
+│   ├── organisms/     # Navbar, PoolCard, PoolList, LoginForm
+│   └── templates/     # AuthLayout, DashboardLayout
+├── modules/           # Screaming Architecture por dominio (landing, auth, pools, contributions, profile)
 └── core/              # Configuración global, rutas y conexión con API
 ```
 
@@ -33,11 +33,19 @@ src/
 
 ## Módulos y Pantallas
 
-- `landing`: Pantalla de inicio (`/`)
-- `auth`: Inicio de sesión (`/login`) y registro (`/register`)
-- `profile`: Datos y configuración de usuario (`/profile`)
-- `pools` (vacas): Lista de vacas, detalle de vaca y creación de nueva vaca
-- `contributions` (aportes): Registro e historial de aportes
+- `landing`:
+  - `LandingPage` (`/`) — Pantalla de inicio según mockup
+- `pools` (vacas):
+  - `PoolListPage` (`/pools`) — Listado de vacas
+  - `PoolCreatePage` (`/pools/new`) — Crear nueva vaca
+  - `PoolDetailPage` (`/pools/:id`) — Detalle de vaca y aportes recientes
+- `contributions` (aportes):
+  - `ContributionCreatePage` (`/pools/:id/contribute`) — Registrar aporte
+- `auth`:
+  - `LoginPage` (`/login`) — Inicio de sesión
+  - `RegisterPage` (`/register`) — Registro de usuario
+- `profile`:
+  - `ProfilePage` (`/profile`) — Perfil y edición de datos del usuario
 
 ## Empaquetado (.zip)
 

@@ -1,14 +1,18 @@
 <script setup lang="ts">
+import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
-import { MemberChip, VacaProgress } from '@/design-system/molecules'
+import { MemberChip } from '@/design-system/molecules'
+import { Navbar, PoolCard } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
 
 defineOptions({ name: 'LandingPage' })
 
-const navLinks = [
-  { label: '¿Cómo funciona?', href: '#como-funciona' },
-  { label: 'Proyectos', href: '#demo' },
-  { label: 'Para la U', href: '#demo' },
-  { label: 'Preguntas', href: '#como-funciona' },
+const router = useRouter()
+
+const navLinks: NavbarLink[] = [
+  { label: 'Proyectos', to: '/pools' },
+  { label: 'Iniciar sesión', to: '/login' },
+  { label: 'Perfil', to: '/profile' },
 ]
 
 const steps = [
@@ -28,33 +32,23 @@ const steps = [
     description: 'Lleva cuentas claras en tiempo real y celebra al llegar a la meta.',
   },
 ]
+
+function goToRegister(): void {
+  router.push('/register')
+}
 </script>
 
 <template>
   <div class="landing-page">
-    <header class="landing-nav">
-      <div class="container landing-nav__inner">
-        <RouterLink to="/" class="landing-nav__brand">
-          <span class="landing-nav__brand-mark" aria-hidden="true">V</span>
-          <span>La Vaca</span>
-        </RouterLink>
-
-        <nav class="landing-nav__links" aria-label="Navegación principal">
-          <a v-for="link in navLinks" :key="link.label" :href="link.href" class="landing-nav__link">
-            {{ link.label }}
-          </a>
-        </nav>
-
-        <div class="landing-nav__actions">
-          <RouterLink to="/login">
-            <BaseButton variant="ghost" size="sm">Ingresar</BaseButton>
-          </RouterLink>
-          <RouterLink to="/register">
-            <BaseButton variant="primary" size="sm">Crear Vaca</BaseButton>
-          </RouterLink>
-        </div>
-      </div>
-    </header>
+    <Navbar
+      brand="La Vaca"
+      brand-to="/"
+      :links="navLinks"
+      secondary-action-label="Ingresar"
+      secondary-action-to="/login"
+      action-label="Crear Vaca"
+      action-to="/pools/new"
+    />
 
     <main>
       <section class="landing-hero">
@@ -70,7 +64,7 @@ const steps = [
             </p>
 
             <div class="landing-hero__actions">
-              <RouterLink to="/register">
+              <RouterLink to="/pools/new">
                 <BaseButton variant="primary" size="lg">Iniciar una vaca</BaseButton>
               </RouterLink>
               <a href="#demo">
@@ -82,30 +76,29 @@ const steps = [
           </div>
 
           <aside id="demo" class="landing-preview" aria-label="Vista previa interactiva de una vaca">
-            <div class="landing-preview__card">
-              <div class="landing-preview__header">
-                <BaseBadge variant="info">Activa</BaseBadge>
-                <span class="landing-preview__members">4 participantes</span>
-              </div>
-
-              <h2 class="landing-preview__title">Asado fin de semestre</h2>
-              <p class="landing-preview__desc">
-                Cooperación para parrilla, bebidas y snacks del curso de Introducción Web.
-              </p>
-
-              <VacaProgress :collected="60" :goal="100" />
-
-              <div class="landing-preview__chips">
-                <MemberChip name="Alex" :amount="15" />
-                <MemberChip name="Geovanny" :amount="20" />
-                <MemberChip name="Camila" :amount="15" />
-                <MemberChip name="Mateo" :amount="10" />
-              </div>
-
-              <RouterLink to="/register">
-                <BaseButton variant="secondary" size="sm" block>Aportar a esta vaca</BaseButton>
-              </RouterLink>
-            </div>
+            <PoolCard
+              id="demo-pool"
+              title="Asado fin de semestre"
+              description="Cooperación para parrilla, bebidas y snacks del curso de Introducción Web."
+              :collected="60"
+              :goal="100"
+              status="active"
+              :members-count="4"
+            >
+              <template #actions>
+                <div class="landing-preview__extra">
+                  <div class="landing-preview__chips">
+                    <MemberChip name="Alex" :amount="15" />
+                    <MemberChip name="Geovanny" :amount="20" />
+                    <MemberChip name="Camila" :amount="15" />
+                    <MemberChip name="Mateo" :amount="10" />
+                  </div>
+                  <BaseButton variant="secondary" size="sm" block @click="goToRegister">
+                    Aportar a esta vaca
+                  </BaseButton>
+                </div>
+              </template>
+            </PoolCard>
           </aside>
         </div>
       </section>
@@ -136,86 +129,6 @@ const steps = [
   flex-direction: column;
   background-color: var(--color-bg);
   background-image: var(--color-bg-gradient);
-}
-
-.landing-nav {
-  position: sticky;
-  top: 0;
-  z-index: var(--z-sticky);
-  min-height: var(--navbar-height);
-  display: flex;
-  align-items: center;
-  background-color: var(--color-surface);
-  border-bottom: 1px solid var(--color-border);
-  box-shadow: var(--shadow-xs);
-
-  &__inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-3);
-    padding-block: var(--space-3);
-  }
-
-  &__brand {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    font-size: var(--font-size-lg);
-    font-weight: var(--font-weight-extrabold);
-    color: var(--color-text);
-  }
-
-  &__brand-mark {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 32px;
-    height: 32px;
-    border-radius: var(--radius-sm);
-    background-color: var(--color-primary);
-    color: var(--color-text-on-primary);
-    font-weight: var(--font-weight-extrabold);
-  }
-
-  &__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    order: 3;
-    width: 100%;
-
-    @include respond-to(md) {
-      order: 2;
-      width: auto;
-      gap: var(--space-4);
-    }
-  }
-
-  &__link {
-    padding: var(--space-2) var(--space-3);
-    border-radius: var(--radius-full);
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-
-    &:hover {
-      background-color: var(--color-surface-subtle);
-      color: var(--color-text);
-    }
-  }
-
-  &__actions {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    order: 2;
-
-    @include respond-to(md) {
-      order: 3;
-    }
-  }
 }
 
 .landing-hero {
@@ -272,38 +185,10 @@ const steps = [
 }
 
 .landing-preview {
-  &__card {
+  &__extra {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
-    padding: var(--space-6);
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-xl);
-    box-shadow: var(--shadow-lg);
-  }
-
-  &__header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--space-2);
-  }
-
-  &__members {
-    font-size: var(--font-size-xs);
-    color: var(--color-text-muted);
-  }
-
-  &__title {
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-text);
-  }
-
-  &__desc {
-    font-size: var(--font-size-sm);
-    color: var(--color-text-secondary);
   }
 
   &__chips {
