@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
-import { Navbar } from '@/design-system/organisms'
+import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import type { Pool } from '@/modules/pools/models/pool.model'
@@ -140,6 +140,10 @@ function goBack(): void {
         </form>
       </section>
     </div>
+
+    <template #footer>
+      <AppFooter />
+    </template>
   </DashboardLayout>
 </template>
 
@@ -147,8 +151,10 @@ function goBack(): void {
 @use '@/styles/tokens' as *;
 
 .contribution-create-page {
-  padding-block: var(--space-6);
+  width: 100%;
   max-width: 600px;
+  margin-inline: auto;
+  padding-block: var(--space-6);
   display: flex;
   flex-direction: column;
   gap: var(--space-6);

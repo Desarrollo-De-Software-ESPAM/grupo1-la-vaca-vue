@@ -3,7 +3,7 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
-import { Navbar } from '@/design-system/organisms'
+import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import { logout } from '@/modules/auth/services/auth.service'
@@ -80,18 +80,20 @@ onMounted(() => {
     subtitle="Administra tu información personal y revisa tu actividad en La Vaca."
   >
     <template #navbar>
-      <Navbar brand="La Vaca" brand-to="/profile" :links="navLinks" action-label="Cerrar sesión" @action="handleLogout" />
+      <Navbar
+        brand="La Vaca"
+        brand-to="/"
+        :links="navLinks"
+        action-label="Cerrar sesión"
+        @action="handleLogout"
+      />
     </template>
 
     <template #actions>
-      <BaseButton variant="outline" size="sm" @click="handleLogout">
-        Cerrar sesión
-      </BaseButton>
+      <BaseButton variant="outline" size="sm" @click="handleLogout"> Cerrar sesión </BaseButton>
     </template>
 
-    <div v-if="loading" class="profile-page__loading">
-      Cargando perfil...
-    </div>
+    <div v-if="loading" class="profile-page__loading">Cargando perfil...</div>
 
     <div v-else-if="profile" class="profile-page__grid">
       <section class="profile-page__card">
@@ -167,6 +169,10 @@ onMounted(() => {
         </form>
       </section>
     </div>
+
+    <template #footer>
+      <AppFooter />
+    </template>
   </DashboardLayout>
 </template>
 

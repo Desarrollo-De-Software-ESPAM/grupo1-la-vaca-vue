@@ -34,11 +34,9 @@ withDefaults(defineProps<DashboardLayoutProps>(), {
       </div>
     </main>
 
-    <footer v-if="$slots.footer" class="dashboard-layout__footer">
-      <div class="container">
-        <slot name="footer" />
-      </div>
-    </footer>
+    <div v-if="$slots.footer" class="dashboard-layout__footer">
+      <slot name="footer" />
+    </div>
   </div>
 </template>
 
@@ -111,10 +109,8 @@ withDefaults(defineProps<DashboardLayoutProps>(), {
   }
 
   &__footer {
-    padding-block: var(--space-6);
-    border-top: 1px solid var(--color-border);
-    color: var(--color-text-muted);
-    font-size: var(--font-size-sm);
+    width: 100%;
+    margin-top: auto;
   }
 }
 </style>

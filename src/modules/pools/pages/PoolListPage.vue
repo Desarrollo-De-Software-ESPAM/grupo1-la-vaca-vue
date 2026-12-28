@@ -2,7 +2,7 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
-import { Navbar } from '@/design-system/organisms'
+import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import PoolSummary from '../components/PoolSummary.vue'
@@ -70,6 +70,10 @@ function goToDetail(poolId: string): void {
         </PoolSummary>
       </section>
     </div>
+
+    <template #footer>
+      <AppFooter />
+    </template>
   </DashboardLayout>
 </template>
 
