@@ -32,7 +32,7 @@ withDefaults(defineProps<BaseChipProps>(), {
 
   &--success {
     background-color: var(--color-surface);
-    color: var(--color-success);
+    color: var(--color-success-text);
     border-color: var(--color-success-soft);
   }
 

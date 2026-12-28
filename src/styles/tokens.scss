@@ -35,6 +35,7 @@ $bp-xl: 1280px;
 
   --color-secondary: #3b6fe8;
   --color-secondary-hover: #295bd4;
+  --color-secondary-text: #1e4ed8;
   --color-secondary-soft: #eef3fd;
   --color-secondary-border: #dce6fa;
 
@@ -47,7 +48,7 @@ $bp-xl: 1280px;
   // Text Colors
   --color-text: #161e2e;
   --color-text-secondary: #5a6577;
-  --color-text-muted: #8a94a6;
+  --color-text-muted: #647084;
   --color-text-on-primary: #161e2e;
   --color-text-on-secondary: #ffffff;
 
@@ -57,8 +58,10 @@ $bp-xl: 1280px;
 
   // Semantic Colors
   --color-success: #16a34a;
+  --color-success-text: #166534;
   --color-success-soft: #dcfce7;
   --color-warning: #d97706;
+  --color-warning-text: #92400e;
   --color-warning-soft: #fef3c7;
   --color-danger: #dc2626;
   --color-danger-soft: #fee2e2;

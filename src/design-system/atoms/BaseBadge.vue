@@ -29,18 +29,18 @@ withDefaults(defineProps<BaseBadgeProps>(), {
 
   &--info {
     background-color: var(--color-secondary-soft);
-    color: var(--color-secondary);
+    color: var(--color-secondary-text);
     border-color: var(--color-secondary-border);
   }
 
   &--success {
     background-color: var(--color-success-soft);
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   &--warning {
     background-color: var(--color-warning-soft);
-    color: var(--color-warning);
+    color: var(--color-warning-text);
   }
 
   &--primary {
