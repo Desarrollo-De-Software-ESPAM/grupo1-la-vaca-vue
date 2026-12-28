@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import heroIllustration from '@/assets/hero-illustration.webp'
 import { BaseBadge, BaseButton, ProgressBar } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
 import { Navbar } from '@/design-system/organisms'
@@ -118,51 +119,55 @@ const faqs = [
           </div>
 
           <aside id="demo" class="landing-visual" aria-label="Vista previa interactiva de La Vaca">
-            <div class="landing-visual__blob landing-visual__blob--blue" aria-hidden="true" />
-            <div class="landing-visual__blob landing-visual__blob--yellow" aria-hidden="true" />
-
             <img
-              src="/favicon.svg"
-              alt="Mascota de La Vaca"
-              width="128"
-              height="128"
-              class="landing-visual__mascot"
+              :src="heroIllustration"
+              alt="Mascota de La Vaca con formas orgánicas"
+              width="960"
+              height="720"
+              fetchpriority="high"
+              class="landing-visual__art"
             />
 
-            <article class="floating-card floating-card--primary">
-              <h2 class="floating-card__title">
-                <span aria-hidden="true">🍕</span> Pizza de viernes de estudio
-              </h2>
-              <p class="floating-card__meta tabular-nums">
-                <strong>$45</strong> de $50 · 90%
-              </p>
-              <ProgressBar :value="45" :max="50" aria-label="Progreso de Pizza de viernes de estudio" />
-              <div class="floating-card__footer">
-                <div class="avatar-group" aria-label="Participantes recientes">
-                  <span class="avatar-group__item">A</span>
-                  <span class="avatar-group__item avatar-group__item--blue">G</span>
-                  <span class="avatar-group__item avatar-group__item--yellow">M</span>
+            <div class="landing-visual__cards">
+              <article class="floating-card floating-card--primary">
+                <h2 class="floating-card__title">
+                  <span aria-hidden="true">🍕</span> Pizza de viernes de estudio
+                </h2>
+                <p class="floating-card__meta tabular-nums">
+                  <strong>$45</strong> de $50 · 90%
+                </p>
+                <ProgressBar
+                  :value="45"
+                  :max="50"
+                  aria-label="Progreso de Pizza de viernes de estudio"
+                />
+                <div class="floating-card__footer">
+                  <div class="avatar-group" aria-label="Participantes recientes">
+                    <span class="avatar-group__item">A</span>
+                    <span class="avatar-group__item avatar-group__item--blue">G</span>
+                    <span class="avatar-group__item avatar-group__item--yellow">M</span>
+                  </div>
+                  <BaseBadge variant="info">¡Casi listo!</BaseBadge>
                 </div>
-                <BaseBadge variant="info">¡Casi listo!</BaseBadge>
-              </div>
-            </article>
+              </article>
 
-            <article class="floating-card floating-card--secondary">
-              <div class="floating-card__row">
-                <div>
-                  <h2 class="floating-card__title">
-                    <span aria-hidden="true">🎒</span> Fondo para el paseo de la U
-                  </h2>
-                  <p class="floating-card__meta tabular-nums">
-                    <strong>$180</strong> recaudados · 12 aportes
-                  </p>
+              <article class="floating-card floating-card--secondary">
+                <div class="floating-card__row">
+                  <div>
+                    <h2 class="floating-card__title">
+                      <span aria-hidden="true">🎒</span> Fondo para el paseo de la U
+                    </h2>
+                    <p class="floating-card__meta tabular-nums">
+                      <strong>$180</strong> recaudados · 12 aportes
+                    </p>
+                  </div>
+                  <span class="floating-card__star" aria-hidden="true">★</span>
                 </div>
-                <span class="floating-card__star" aria-hidden="true">★</span>
-              </div>
-            </article>
+              </article>
 
-            <div class="landing-visual__toast">
-              <MemberChip name="Mateo" :amount="10" />
+              <div class="landing-visual__toast">
+                <MemberChip name="Mateo" :amount="10" />
+              </div>
             </div>
           </aside>
         </div>
@@ -377,56 +382,53 @@ const faqs = [
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  padding: var(--space-4);
   min-width: 0;
-  isolation: isolate;
+  width: 100%;
 
   @include respond-to(md) {
-    padding: var(--space-8);
+    aspect-ratio: 4 / 3;
+    max-width: 600px;
+    margin-inline: auto;
+    justify-content: center;
   }
 
-  &__blob {
-    position: absolute;
-    z-index: -1;
-    border-radius: 42% 58% 60% 40% / 45% 45% 55% 55%;
-    pointer-events: none;
-
-    &--blue {
-      inset: 6% 18% 12% 4%;
-      background-color: var(--color-secondary-soft);
-      border: 1px solid var(--color-secondary-border);
-    }
-
-    &--yellow {
-      width: 58%;
-      aspect-ratio: 1;
-      top: 0;
-      right: 0;
-      background-color: var(--color-primary-soft);
-    }
+  &__art {
+    width: 100%;
+    height: auto;
+    display: block;
+    mix-blend-mode: multiply;
+    border-radius: var(--radius-xl);
   }
 
-  &__mascot {
-    width: 96px;
-    height: 96px;
-    align-self: flex-end;
-    margin-bottom: calc(var(--space-2) * -1);
+  &__cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
 
     @include respond-to(md) {
-      width: 128px;
-      height: 128px;
+      position: absolute;
+      inset: 0;
+      display: block;
+      pointer-events: none;
     }
   }
 
   &__toast {
     align-self: flex-end;
+
+    @include respond-to(md) {
+      position: absolute;
+      bottom: 8%;
+      right: 8%;
+      pointer-events: auto;
+    }
   }
 }
 
 .floating-card {
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  gap: var(--space-2);
   padding: var(--space-4);
   background-color: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -435,18 +437,31 @@ const faqs = [
   min-width: 0;
 
   @include respond-to(md) {
-    padding: var(--space-5);
+    position: absolute;
+    padding: var(--space-4);
+    pointer-events: auto;
   }
 
   &--primary {
-    max-width: 360px;
     width: 100%;
+
+    @include respond-to(md) {
+      top: 20%;
+      left: 0;
+      width: 58%;
+      max-width: 340px;
+    }
   }
 
   &--secondary {
-    max-width: 340px;
     width: 100%;
-    align-self: flex-end;
+
+    @include respond-to(md) {
+      bottom: 22%;
+      right: 0;
+      width: 56%;
+      max-width: 330px;
+    }
   }
 
   &__title {
