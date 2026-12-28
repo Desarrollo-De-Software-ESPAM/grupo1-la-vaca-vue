@@ -177,6 +177,18 @@ describe('Pools pages integration', () => {
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
       )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 20,
+            remainingAmount: 30,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
 
     const router = makeRouter()
     await router.push(`/pools/${sampleGoal.id}`)

@@ -31,7 +31,7 @@ describe('ContributionCreatePage integration', () => {
     vi.unstubAllGlobals()
   })
 
-  it('loads pool context, validates fields, submits contribution, and redirects back', async () => {
+  it('loads pool context, validates fields, shows API error, submits, and redirects back', async () => {
     fetchMock
       .mockResolvedValueOnce(
         new Response(
@@ -63,6 +63,27 @@ describe('ContributionCreatePage integration', () => {
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
       )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Forbidden' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'c-1',
+            goalId: 'pool-2',
+            userId: 'user-1',
+            amount: 15,
+            paymentMethod: 'cash',
+            status: 'pending',
+            createdAt: '2026-12-21T19:00:00.000Z',
+            updatedAt: '2026-12-21T19:00:00.000Z',
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+      )
 
     const router = makeRouter()
     await router.push('/pools/pool-2/contribute')
@@ -73,12 +94,14 @@ describe('ContributionCreatePage integration', () => {
     expect(wrapper.text()).toContain('Aportando a: Fondo para el paseo de la U')
 
     await wrapper.get('form').trigger('submit')
-    expect(wrapper.text()).toContain('Ingresa el nombre de quien aporta.')
     expect(wrapper.text()).toContain('El monto debe ser mayor a 0.')
 
-    await wrapper.get('#contributor-name').setValue('Elena')
     await wrapper.get('#contribution-amount').setValue('15')
-    await wrapper.get('#contribution-note').setValue('Transferencia')
+    await wrapper.get('#contribution-method').setValue('cash')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Forbidden')
+
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/pools/pool-2')

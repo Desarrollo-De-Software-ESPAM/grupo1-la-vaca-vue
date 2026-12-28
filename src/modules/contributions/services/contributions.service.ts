@@ -1,54 +1,65 @@
-import { addCollectedAmount } from '@/modules/pools/services/pools.service'
-import type { Contribution, CreateContributionDto } from '../models/contribution.model'
+import { httpClient } from '@/shared/http-client'
+import type {
+  BackendContributionDto,
+  BackendGoalContributionsSummaryDto,
+  Contribution,
+  CreateContributionDto,
+  PaymentMethod,
+} from '../models/contribution.model'
 
-const initialContributions: Contribution[] = [
-  {
-    id: 'contrib-1',
-    poolId: 'pool-1',
-    contributorName: 'Mateo',
-    amount: 10,
-    createdAt: '2026-12-21T19:00:00Z',
-  },
-  {
-    id: 'contrib-2',
-    poolId: 'pool-1',
-    contributorName: 'Sofía',
-    amount: 15,
-    createdAt: '2026-12-21T19:15:00Z',
-  },
-  {
-    id: 'contrib-3',
-    poolId: 'pool-2',
-    contributorName: 'Carlos',
-    amount: 20,
-    createdAt: '2026-12-19T12:00:00Z',
-  },
-]
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  transfer: 'Transferencia',
+  cash: 'Efectivo',
+  card: 'Tarjeta',
+}
 
-const contributionsStore: Contribution[] = [...initialContributions]
-
-/**
- * Returns all contributions belonging to a specific pool.
- */
-export async function getContributionsByPool(poolId: string): Promise<Contribution[]> {
-  return contributionsStore.filter((item) => item.poolId === poolId)
+function mapContribution(dto: BackendContributionDto): Contribution {
+  return {
+    id: dto.id,
+    poolId: dto.goalId,
+    userId: dto.userId,
+    contributorName: PAYMENT_METHOD_LABELS[dto.paymentMethod] ?? dto.paymentMethod,
+    amount: Number(dto.amount),
+    paymentMethod: dto.paymentMethod,
+    status: dto.status,
+    createdAt: dto.createdAt,
+  }
 }
 
 /**
- * Registers a new contribution and updates the target pool total.
+ * Fetches all contributions belonging to a specific pool via `GET /api/contributions/goal/:goalId`.
+ */
+export async function getContributionsByPool(poolId: string): Promise<Contribution[]> {
+  const summary = await httpClient.get<BackendGoalContributionsSummaryDto>(
+    `/contributions/goal/${poolId}`,
+  )
+  return summary.contributions.map(mapContribution)
+}
+
+/**
+ * Registers a new contribution via `POST /api/contributions`.
  */
 export async function createContribution(dto: CreateContributionDto): Promise<Contribution> {
-  const newContribution: Contribution = {
-    id: `contrib-${Date.now()}`,
-    poolId: dto.poolId,
-    contributorName: dto.contributorName.trim(),
+  const created = await httpClient.post<BackendContributionDto>('/contributions', {
+    goalId: dto.poolId,
     amount: dto.amount,
-    note: dto.note?.trim() || undefined,
-    createdAt: new Date().toISOString(),
-  }
+    paymentMethod: dto.paymentMethod,
+  })
+  return mapContribution(created)
+}
 
-  contributionsStore.unshift(newContribution)
-  addCollectedAmount(dto.poolId, dto.amount)
+/**
+ * Approves a pending contribution via `PATCH /api/contributions/:id/approve`.
+ */
+export async function approveContribution(id: string): Promise<Contribution> {
+  const updated = await httpClient.patch<BackendContributionDto>(`/contributions/${id}/approve`)
+  return mapContribution(updated)
+}
 
-  return newContribution
+/**
+ * Rejects a pending contribution via `PATCH /api/contributions/:id/reject`.
+ */
+export async function rejectContribution(id: string): Promise<Contribution> {
+  const updated = await httpClient.patch<BackendContributionDto>(`/contributions/${id}/reject`)
+  return mapContribution(updated)
 }

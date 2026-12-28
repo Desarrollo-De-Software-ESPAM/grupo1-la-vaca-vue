@@ -8,6 +8,7 @@ import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import type { Pool } from '@/modules/pools/models/pool.model'
 import { getPoolById } from '@/modules/pools/services/pools.service'
+import type { PaymentMethod } from '../models/contribution.model'
 import { createContribution } from '../services/contributions.service'
 
 const route = useRoute()
@@ -23,46 +24,49 @@ const poolId = String(route.params.id ?? '')
 const pool = ref<Pool | undefined>(undefined)
 
 const form = reactive({
-  contributorName: '',
   amount: '',
-  note: '',
+  paymentMethod: 'transfer' as PaymentMethod,
 })
 
 const errors = reactive({
-  contributorName: '',
   amount: '',
 })
 
 const submitting = ref(false)
+const errorMessage = ref('')
 
 onMounted(async () => {
-  pool.value = await getPoolById(poolId)
+  try {
+    pool.value = await getPoolById(poolId)
+  } catch {
+    pool.value = undefined
+  }
 })
 
 function validate(): boolean {
-  errors.contributorName = form.contributorName.trim()
-    ? ''
-    : 'Ingresa el nombre de quien aporta.'
-
   const numericAmount = Number(form.amount)
   errors.amount =
     Number.isFinite(numericAmount) && numericAmount > 0 ? '' : 'El monto debe ser mayor a 0.'
 
-  return !errors.contributorName && !errors.amount
+  return !errors.amount
 }
 
 async function handleSubmit(): Promise<void> {
   if (!validate()) return
 
   submitting.value = true
+  errorMessage.value = ''
+
   try {
     await createContribution({
       poolId,
-      contributorName: form.contributorName,
       amount: Number(form.amount),
-      note: form.note,
+      paymentMethod: form.paymentMethod,
     })
-    router.push(`/pools/${poolId}`)
+    await router.push(`/pools/${poolId}`)
+  } catch (err) {
+    errorMessage.value =
+      err instanceof Error ? err.message : 'No se pudo registrar el aporte. Intenta nuevamente.'
   } finally {
     submitting.value = false
   }
@@ -103,31 +107,34 @@ function goBack(): void {
         </header>
 
         <form class="contribution-create-page__form" novalidate @submit.prevent="handleSubmit">
-          <FormField
-            id="contributor-name"
-            v-model="form.contributorName"
-            label="Tu nombre"
-            placeholder="Ej. Mateo"
-            :error="errors.contributorName"
-            required
-          />
+          <p v-if="errorMessage" class="contribution-create-page__alert" role="alert">
+            {{ errorMessage }}
+          </p>
 
           <FormField
             id="contribution-amount"
             v-model="form.amount"
-            label="Monto ($ USD)"
+            label="Monto"
             type="number"
             placeholder="10"
             :error="errors.amount"
             required
           />
 
-          <FormField
-            id="contribution-note"
-            v-model="form.note"
-            label="Nota (opcional)"
-            placeholder="Ej. Transferencia Banco Pichincha"
-          />
+          <div class="contribution-create-page__field">
+            <label for="contribution-method" class="contribution-create-page__label">
+              Método de pago
+            </label>
+            <select
+              id="contribution-method"
+              v-model="form.paymentMethod"
+              class="contribution-create-page__select"
+            >
+              <option value="transfer">Transferencia</option>
+              <option value="cash">Efectivo</option>
+              <option value="card">Tarjeta</option>
+            </select>
+          </div>
 
           <div class="contribution-create-page__actions">
             <BaseButton variant="outline" type="button" @click="goBack">
@@ -199,6 +206,38 @@ function goBack(): void {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  &__alert {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  &__select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
   }
 
   &__actions {
