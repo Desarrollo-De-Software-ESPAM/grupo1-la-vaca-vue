@@ -13,46 +13,63 @@ import { getProfile, updateProfile } from '../services/profile.service'
 const router = useRouter()
 
 const navLinks: NavbarLink[] = [
-  { label: 'Iniciar sesión', to: '/login' },
-  { label: 'Registro', to: '/register' },
+  { label: 'Inicio', to: '/' },
+  { label: 'Mis vacas', to: '/pools' },
   { label: 'Perfil', to: '/profile' },
 ]
 
 const profile = ref<UserProfile | null>(null)
 const loading = ref(true)
 const saving = ref(false)
+const loadError = ref('')
 const feedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
 
 const form = reactive({
-  name: '',
+  firstName: '',
+  lastName: '',
+  identificationNumber: '',
   phone: '',
-  bio: '',
 })
 
 async function loadProfile(): Promise<void> {
   loading.value = true
+  loadError.value = ''
+
   try {
     const data = await getProfile()
     profile.value = data
-    form.name = data.name
+    form.firstName = data.firstName
+    form.lastName = data.lastName
+    form.identificationNumber = data.identificationNumber ?? ''
     form.phone = data.phone ?? ''
-    form.bio = data.bio ?? ''
+  } catch (err) {
+    loadError.value =
+      err instanceof Error
+        ? err.message
+        : 'No se pudo cargar tu perfil. Verifica tu sesión e intenta nuevamente.'
   } finally {
     loading.value = false
   }
 }
 
 async function handleSave(): Promise<void> {
+  if (!profile.value) return
+
   saving.value = true
   feedback.value = null
 
   try {
-    const updated = await updateProfile({
-      name: form.name,
+    const updated = await updateProfile(profile.value.id, {
+      firstName: form.firstName,
+      lastName: form.lastName,
+      identificationNumber: form.identificationNumber,
       phone: form.phone,
-      bio: form.bio,
     })
     profile.value = updated
+    form.firstName = updated.firstName
+    form.lastName = updated.lastName
+    form.identificationNumber = updated.identificationNumber ?? ''
+    form.phone = updated.phone ?? ''
     feedback.value = { type: 'success', message: 'Perfil actualizado correctamente.' }
   } catch (err) {
     feedback.value = {
@@ -95,6 +112,10 @@ onMounted(() => {
 
     <div v-if="loading" class="profile-page__loading">Cargando perfil...</div>
 
+    <p v-else-if="loadError" class="profile-page__alert profile-page__alert--error" role="alert">
+      {{ loadError }}
+    </p>
+
     <div v-else-if="profile" class="profile-page__grid">
       <section class="profile-page__card">
         <div class="profile-page__summary">
@@ -104,20 +125,24 @@ onMounted(() => {
           <div class="profile-page__identity">
             <h2 class="profile-page__name">{{ profile.name }}</h2>
             <p class="profile-page__email">{{ profile.email }}</p>
-            <BaseBadge :variant="profile.role === 'organizer' ? 'warning' : 'info'">
-              {{ profile.role === 'organizer' ? 'Organizador' : 'Participante' }}
+            <BaseBadge :variant="profile.role === 'admin' ? 'warning' : 'info'">
+              {{ profile.role === 'admin' ? 'Administrador' : 'Usuario' }}
             </BaseBadge>
           </div>
         </div>
 
         <dl class="profile-page__stats">
           <div class="profile-page__stat">
-            <dt class="profile-page__stat-label">Vacas activas</dt>
-            <dd class="profile-page__stat-value tabular-nums">{{ profile.activePoolsCount }}</dd>
+            <dt class="profile-page__stat-label">Correo verificado</dt>
+            <dd class="profile-page__stat-value">
+              {{ profile.emailVerified ? 'Sí' : 'No' }}
+            </dd>
           </div>
           <div class="profile-page__stat">
-            <dt class="profile-page__stat-label">Total aportado</dt>
-            <dd class="profile-page__stat-value tabular-nums">${{ profile.totalContributed }}</dd>
+            <dt class="profile-page__stat-label">Identificación</dt>
+            <dd class="profile-page__stat-value">
+              {{ profile.identificationNumber || '—' }}
+            </dd>
           </div>
         </dl>
       </section>
@@ -136,12 +161,29 @@ onMounted(() => {
           </p>
 
           <FormField
-            id="profile-name"
-            v-model="form.name"
-            label="Nombre completo"
-            placeholder="Tu nombre"
+            id="profile-first-name"
+            v-model="form.firstName"
+            label="Nombres"
+            placeholder="Tus nombres"
             :disabled="saving"
             required
+          />
+
+          <FormField
+            id="profile-last-name"
+            v-model="form.lastName"
+            label="Apellidos"
+            placeholder="Tus apellidos"
+            :disabled="saving"
+            required
+          />
+
+          <FormField
+            id="profile-identification"
+            v-model="form.identificationNumber"
+            label="Número de identificación"
+            placeholder="1312345678"
+            :disabled="saving"
           />
 
           <FormField
@@ -150,14 +192,6 @@ onMounted(() => {
             type="tel"
             label="Teléfono"
             placeholder="+593 99 000 0000"
-            :disabled="saving"
-          />
-
-          <FormField
-            id="profile-bio"
-            v-model="form.bio"
-            label="Biografía"
-            placeholder="Cuéntanos brevemente sobre ti"
             :disabled="saving"
           />
 
@@ -273,9 +307,10 @@ onMounted(() => {
 
   &__stat-value {
     margin: var(--space-1) 0 0;
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-extrabold);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
     color: var(--color-text);
+    word-break: break-word;
   }
 
   &__section-title {

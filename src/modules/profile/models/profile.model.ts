@@ -1,14 +1,19 @@
 import type { User } from '@/modules/auth/models/auth.model'
 
 export interface UserProfile extends User {
+  firstName: string
+  lastName: string
+  identificationNumber?: string
   phone?: string
-  bio?: string
+  photoUrl?: string | null
   activePoolsCount: number
   totalContributed: number
 }
 
 export interface UpdateProfileDto {
-  name: string
-  phone?: string
-  bio?: string
+  firstName: string
+  lastName: string
+  identificationNumber?: string | null
+  phone?: string | null
+  photoUrl?: string | null
 }

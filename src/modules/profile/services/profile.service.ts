@@ -1,45 +1,66 @@
-import { getCurrentUser } from '@/modules/auth/services/auth.service'
+import type { BackendUserDto } from '@/modules/auth/models/auth.model'
+import { httpClient } from '@/shared/http-client'
 import type { UpdateProfileDto, UserProfile } from '../models/profile.model'
 
-let mockProfile: UserProfile = {
-  id: 'usr-1',
-  name: 'Alex Vázquez',
-  email: 'alex.vazquez@espam.edu.ec',
-  role: 'organizer',
-  createdAt: '2026-01-15T10:00:00.000Z',
-  phone: '+593 99 000 0000',
-  bio: 'Estudiante de Desarrollo de Software en ESPAM y organizador de vacas grupales.',
-  activePoolsCount: 2,
-  totalContributed: 145,
+function mapUserToProfile(dto: BackendUserDto): UserProfile {
+  const fullName = `${dto.firstName} ${dto.lastName}`.trim()
+
+  return {
+    id: dto.id,
+    name: fullName || dto.email,
+    firstName: dto.firstName,
+    lastName: dto.lastName,
+    identificationNumber: dto.identificationNumber ?? undefined,
+    email: dto.email,
+    phone: dto.phone ?? undefined,
+    photoUrl: dto.photoUrl,
+    role: dto.role,
+    emailVerified: dto.emailVerified,
+    isBlocked: dto.isBlocked,
+    createdAt: dto.createdAt,
+    activePoolsCount: 0,
+    totalContributed: 0,
+  }
 }
 
+/**
+ * Fetches the authenticated user's profile from `GET /api/users/me`.
+ */
 export async function getProfile(): Promise<UserProfile> {
-  await new Promise((resolve) => setTimeout(resolve, 200))
-  const sessionUser = getCurrentUser()
-
-  if (sessionUser) {
-    mockProfile = {
-      ...mockProfile,
-      ...sessionUser,
-    }
-  }
-
-  return { ...mockProfile }
+  const dto = await httpClient.get<BackendUserDto>('/users/me')
+  return mapUserToProfile(dto)
 }
 
-export async function updateProfile(payload: UpdateProfileDto): Promise<UserProfile> {
-  await new Promise((resolve) => setTimeout(resolve, 250))
+/**
+ * Updates the authenticated user's profile via `PATCH /api/users/:id`.
+ * Only sends fields allowed by the backend strict schema.
+ */
+export async function updateProfile(userId: string, payload: UpdateProfileDto): Promise<UserProfile> {
+  const firstName = payload.firstName.trim()
+  const lastName = payload.lastName.trim()
 
-  if (!payload.name.trim()) {
-    throw new Error('El nombre no puede estar vacío.')
+  if (!firstName) {
+    throw new Error('Los nombres no pueden estar vacíos.')
+  }
+  if (!lastName) {
+    throw new Error('Los apellidos no pueden estar vacíos.')
   }
 
-  mockProfile = {
-    ...mockProfile,
-    name: payload.name.trim(),
-    phone: payload.phone?.trim() ?? '',
-    bio: payload.bio?.trim() ?? '',
+  const identificationNumber =
+    payload.identificationNumber === undefined
+      ? undefined
+      : payload.identificationNumber?.trim() || null
+  const phone = payload.phone === undefined ? undefined : payload.phone?.trim() || null
+  const photoUrl = payload.photoUrl === undefined ? undefined : payload.photoUrl?.trim() || null
+
+  const body: UpdateProfileDto = {
+    firstName,
+    lastName,
+    ...(identificationNumber !== undefined ? { identificationNumber } : {}),
+    ...(phone !== undefined ? { phone } : {}),
+    ...(photoUrl !== undefined ? { photoUrl } : {}),
   }
 
-  return { ...mockProfile }
+  const dto = await httpClient.patch<BackendUserDto>(`/users/${userId}`, body)
+  return mapUserToProfile(dto)
 }
