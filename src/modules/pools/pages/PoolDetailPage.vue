@@ -182,96 +182,100 @@ function goToContribute(): void {
       </section>
 
       <div v-else class="pool-detail-page__content">
-        <PoolSummary :pool="pool">
-          <template #actions>
-            <BaseButton variant="primary" size="sm" @click="goToContribute">
-              Registrar aporte
-            </BaseButton>
-          </template>
-        </PoolSummary>
+        <div class="pool-detail-page__main">
+          <PoolSummary :pool="pool">
+            <template #actions>
+              <BaseButton variant="primary" size="sm" @click="goToContribute">
+                Registrar aporte
+              </BaseButton>
+            </template>
+          </PoolSummary>
 
-        <PoolInviteActions
-          :pool-id="pool.id"
-          :pool-name="pool.name"
-          :invite-url="inviteUrl"
-        />
+          <section class="pool-detail-page__contributions">
+            <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
 
-        <section
-          v-if="members.length > 0"
-          class="pool-detail-page__contributions"
-          aria-labelledby="pool-members-title"
-        >
-          <h2 id="pool-members-title" class="pool-detail-page__section-title">
-            Miembros ({{ members.length }})
-          </h2>
+            <p v-if="contributions.length === 0" class="text-secondary">
+              Aún no hay aportes registrados en esta vaca.
+            </p>
 
-          <ul class="pool-detail-page__list">
-            <li
-              v-for="member in members"
-              :key="member.id"
-              class="pool-detail-page__item"
-            >
-              <div class="pool-detail-page__item-info">
-                <span class="pool-detail-page__item-name">{{
-                  getMemberDisplayName(member)
-                }}</span>
-                <BaseBadge :variant="member.role === 'owner' ? 'primary' : 'info'">
-                  {{ member.role === 'owner' ? 'Creador' : 'Miembro' }}
-                </BaseBadge>
-              </div>
-              <BaseBadge :variant="getMemberContributionBadge(member.userId).variant">
-                {{ getMemberContributionBadge(member.userId).label }}
-              </BaseBadge>
-            </li>
-          </ul>
-        </section>
-
-        <section class="pool-detail-page__contributions">
-          <h2 class="pool-detail-page__section-title">Aportes recientes</h2>
-
-          <p v-if="contributions.length === 0" class="text-secondary">
-            Aún no hay aportes registrados en esta vaca.
-          </p>
-
-          <ul v-else class="pool-detail-page__list">
-            <li
-              v-for="item in contributions"
-              :key="item.id"
-              class="pool-detail-page__item"
-            >
-              <div class="pool-detail-page__item-info">
-                <span class="pool-detail-page__item-name">{{ item.contributorName }}</span>
-                <span class="pool-detail-page__item-amount">{{ formatAmount(item.amount) }}</span>
-                <BaseBadge :variant="getStatusBadge(item.status).variant">
-                  {{ getStatusBadge(item.status).label }}
-                </BaseBadge>
-              </div>
-
-              <div
-                v-if="isOwner && item.status === 'pending'"
-                class="pool-detail-page__item-actions"
+            <ul v-else class="pool-detail-page__list">
+              <li
+                v-for="item in contributions"
+                :key="item.id"
+                class="pool-detail-page__item"
               >
-                <BaseButton
-                  variant="primary"
-                  size="sm"
-                  :loading="reviewingId === item.id"
-                  :disabled="reviewingId !== null"
-                  @click="handleReview(item.id, 'approve')"
+                <div class="pool-detail-page__item-info">
+                  <span class="pool-detail-page__item-name">{{ item.contributorName }}</span>
+                  <span class="pool-detail-page__item-amount">{{ formatAmount(item.amount) }}</span>
+                  <BaseBadge :variant="getStatusBadge(item.status).variant">
+                    {{ getStatusBadge(item.status).label }}
+                  </BaseBadge>
+                </div>
+
+                <div
+                  v-if="isOwner && item.status === 'pending'"
+                  class="pool-detail-page__item-actions"
                 >
-                  Aprobar
-                </BaseButton>
-                <BaseButton
-                  variant="outline"
-                  size="sm"
-                  :disabled="reviewingId !== null"
-                  @click="handleReview(item.id, 'reject')"
-                >
-                  Rechazar
-                </BaseButton>
-              </div>
-            </li>
-          </ul>
-        </section>
+                  <BaseButton
+                    variant="primary"
+                    size="sm"
+                    :loading="reviewingId === item.id"
+                    :disabled="reviewingId !== null"
+                    @click="handleReview(item.id, 'approve')"
+                  >
+                    Aprobar
+                  </BaseButton>
+                  <BaseButton
+                    variant="outline"
+                    size="sm"
+                    :disabled="reviewingId !== null"
+                    @click="handleReview(item.id, 'reject')"
+                  >
+                    Rechazar
+                  </BaseButton>
+                </div>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <aside class="pool-detail-page__sidebar">
+          <PoolInviteActions
+            :pool-id="pool.id"
+            :pool-name="pool.name"
+            :invite-url="inviteUrl"
+          />
+
+          <section
+            v-if="members.length > 0"
+            class="pool-detail-page__contributions"
+            aria-labelledby="pool-members-title"
+          >
+            <h2 id="pool-members-title" class="pool-detail-page__section-title">
+              Miembros ({{ members.length }})
+            </h2>
+
+            <ul class="pool-detail-page__list">
+              <li
+                v-for="member in members"
+                :key="member.id"
+                class="pool-detail-page__item"
+              >
+                <div class="pool-detail-page__item-info">
+                  <span class="pool-detail-page__item-name">{{
+                    getMemberDisplayName(member)
+                  }}</span>
+                  <BaseBadge :variant="member.role === 'owner' ? 'primary' : 'info'">
+                    {{ member.role === 'owner' ? 'Creador' : 'Miembro' }}
+                  </BaseBadge>
+                </div>
+                <BaseBadge :variant="getMemberContributionBadge(member.userId).variant">
+                  {{ getMemberContributionBadge(member.userId).label }}
+                </BaseBadge>
+              </li>
+            </ul>
+          </section>
+        </aside>
       </div>
     </div>
 
@@ -284,7 +288,7 @@ function goToContribute(): void {
 <style scoped lang="scss">
 .pool-detail-page {
   width: 100%;
-  max-width: 760px;
+  max-width: 1120px;
   margin-inline: auto;
   padding-block: var(--space-8);
   display: flex;
@@ -317,9 +321,18 @@ function goToContribute(): void {
   }
 
   &__content {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+    align-items: start;
+  }
+
+  &__main,
+  &__sidebar {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+    min-width: 0;
   }
 
   &__contributions {
@@ -387,6 +400,14 @@ function goToContribute(): void {
       flex-direction: row;
       align-items: center;
       justify-content: space-between;
+    }
+  }
+}
+
+@media (min-width: 960px) {
+  .pool-detail-page {
+    &__content {
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
     }
   }
 }
