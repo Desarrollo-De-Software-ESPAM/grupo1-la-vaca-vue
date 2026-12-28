@@ -6,6 +6,7 @@ import { FormField } from '@/design-system/molecules'
 import { AppFooter, Navbar } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
+import type { GoalCurrency } from '../models/pool.model'
 import { createPool } from '../services/pools.service'
 
 const router = useRouter()
@@ -20,40 +21,65 @@ const form = reactive({
   name: '',
   description: '',
   goalAmount: '',
-  emoji: '🐄',
+  currency: 'USD' as GoalCurrency,
+  deadline: '',
 })
 
 const errors = reactive({
   name: '',
   description: '',
   goalAmount: '',
+  deadline: '',
 })
 
 const submitting = ref(false)
+const errorMessage = ref('')
 
 function validate(): boolean {
-  errors.name = form.name.trim() ? '' : 'Ingresa un nombre para la vaca.'
+  const name = form.name.trim()
+  if (!name) {
+    errors.name = 'Ingresa un nombre para la vaca.'
+  } else if (name.length < 3) {
+    errors.name = 'El nombre debe tener al menos 3 caracteres.'
+  } else {
+    errors.name = ''
+  }
+
   errors.description = form.description.trim() ? '' : 'Describe brevemente el objetivo.'
 
   const numericGoal = Number(form.goalAmount)
   errors.goalAmount =
     Number.isFinite(numericGoal) && numericGoal > 0 ? '' : 'La meta debe ser mayor a 0.'
 
-  return !errors.name && !errors.description && !errors.goalAmount
+  if (!form.deadline) {
+    errors.deadline = 'Selecciona una fecha límite.'
+  } else if (new Date(form.deadline).getTime() <= Date.now()) {
+    errors.deadline = 'La fecha límite debe ser futura.'
+  } else {
+    errors.deadline = ''
+  }
+
+  return !errors.name && !errors.description && !errors.goalAmount && !errors.deadline
 }
 
 async function handleSubmit(): Promise<void> {
   if (!validate()) return
 
   submitting.value = true
+  errorMessage.value = ''
+
   try {
     const created = await createPool({
       name: form.name,
       description: form.description,
       goalAmount: Number(form.goalAmount),
-      emoji: form.emoji,
+      currency: form.currency,
+      deadline: form.deadline,
     })
-    router.push(`/pools/${created.id}`)
+    await router.push(`/pools/${created.id}`)
+  } catch (err) {
+    errorMessage.value =
+      err instanceof Error ? err.message : 'No se pudo crear la vaca. Intenta nuevamente.'
   } finally {
     submitting.value = false
   }
@@ -94,6 +120,10 @@ function goBack(): void {
         </header>
 
         <form class="pool-create-page__form" novalidate @submit.prevent="handleSubmit">
+          <p v-if="errorMessage" class="pool-create-page__alert" role="alert">
+            {{ errorMessage }}
+          </p>
+
           <FormField
             id="pool-name"
             v-model="form.name"
@@ -115,10 +145,29 @@ function goBack(): void {
           <FormField
             id="pool-goal"
             v-model="form.goalAmount"
-            label="Meta ($ USD)"
+            label="Meta"
             type="number"
             placeholder="50"
             :error="errors.goalAmount"
+            required
+          />
+
+          <div class="pool-create-page__field">
+            <label for="pool-currency" class="pool-create-page__label">Moneda</label>
+            <select id="pool-currency" v-model="form.currency" class="pool-create-page__select">
+              <option value="USD">USD ($)</option>
+              <option value="EUR">EUR (€)</option>
+              <option value="COP">COP ($)</option>
+              <option value="MX">MX ($)</option>
+            </select>
+          </div>
+
+          <FormField
+            id="pool-deadline"
+            v-model="form.deadline"
+            label="Fecha límite"
+            type="date"
+            :error="errors.deadline"
             required
           />
 
@@ -192,6 +241,38 @@ function goBack(): void {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  &__alert {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__field {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+
+  &__label {
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  &__select {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--space-2) var(--space-3);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-size: var(--font-size-sm);
   }
 
   &__actions {

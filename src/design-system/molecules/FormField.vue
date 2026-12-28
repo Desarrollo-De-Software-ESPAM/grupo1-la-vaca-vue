@@ -9,7 +9,7 @@ export interface FormFieldProps {
   /** Bound field value */
   modelValue: string | number
   /** Native input type */
-  type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'tel'
+  type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'tel' | 'date'
   /** Placeholder text */
   placeholder?: string
   /** Validation error message */

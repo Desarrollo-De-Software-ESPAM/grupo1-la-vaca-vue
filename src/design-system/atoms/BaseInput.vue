@@ -5,7 +5,7 @@ export interface BaseInputProps {
   /** HTML id for label association */
   id?: string
   /** Native input type */
-  type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'tel'
+  type?: 'text' | 'email' | 'password' | 'number' | 'search' | 'tel' | 'date'
   /** Placeholder text */
   placeholder?: string
   /** Disables the input */

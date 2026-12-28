@@ -1,86 +1,111 @@
-import type { CreatePoolDto, Pool } from '../models/pool.model'
+import { ApiError, httpClient } from '@/shared/http-client'
+import type {
+  BackendGoalDto,
+  CreatePoolDto,
+  GoalProgressSummaryDto,
+  Pool,
+  PoolStatus,
+} from '../models/pool.model'
 
-const initialPools: Pool[] = [
-  {
-    id: 'pool-1',
-    name: 'Pizza de viernes de estudio',
-    description: 'Para el grupo de Desarrollo Web después de la práctica de laboratorio.',
-    goalAmount: 50,
-    collectedAmount: 45,
-    contributionsCount: 5,
-    status: 'active',
-    emoji: '🍕',
-    createdAt: '2026-12-20T18:00:00Z',
-  },
-  {
-    id: 'pool-2',
-    name: 'Fondo para el paseo de la U',
-    description: 'Transporte y refrigerio para la salida académica de fin de ciclo.',
-    goalAmount: 250,
-    collectedAmount: 180,
-    contributionsCount: 12,
-    status: 'active',
-    emoji: '🎒',
-    createdAt: '2026-12-18T14:30:00Z',
-  },
-  {
-    id: 'pool-3',
-    name: 'Regalo profe de Arquitectura',
-    description: 'Detalle grupal para el cierre del semestre.',
-    goalAmount: 60,
-    collectedAmount: 60,
-    contributionsCount: 6,
-    status: 'completed',
-    emoji: '🎁',
-    createdAt: '2026-12-15T10:00:00Z',
-  },
-]
+function mapGoalStatus(
+  backendStatus: BackendGoalDto['status'],
+  collectedAmount: number,
+  targetAmount: number,
+): PoolStatus {
+  if (backendStatus === 'closed' || backendStatus === 'cancelled') {
+    return 'closed'
+  }
+  if (collectedAmount >= targetAmount && targetAmount > 0) {
+    return 'completed'
+  }
+  return 'active'
+}
 
-const poolsStore: Pool[] = [...initialPools]
+function mapGoalToPool(goal: BackendGoalDto, summary?: GoalProgressSummaryDto): Pool {
+  const targetAmount = Number(goal.targetAmount)
+  const collectedAmount = Number(summary?.approvedTotal ?? 0)
+  const contributionsCount = summary?.contributions.length ?? 0
+
+  return {
+    id: goal.id,
+    name: goal.name,
+    description: goal.description ?? '',
+    goalAmount: targetAmount,
+    collectedAmount,
+    contributionsCount,
+    status: mapGoalStatus(goal.status, collectedAmount, targetAmount),
+    currency: goal.currency,
+    deadline: goal.deadline,
+    imageUrl: goal.imageUrl,
+    emoji: '🐄',
+    createdAt: goal.createdAt,
+  }
+}
+
+async function fetchGoalSummary(goalId: string): Promise<GoalProgressSummaryDto | undefined> {
+  try {
+    return await httpClient.get<GoalProgressSummaryDto>(`/contributions/goal/${goalId}`)
+  } catch {
+    return undefined
+  }
+}
+
+function resolveDefaultDeadline(): string {
+  const date = new Date()
+  date.setDate(date.getDate() + 30)
+  return date.toISOString()
+}
 
 /**
- * Fetches all available money pools.
+ * Fetches all money pools belonging to the authenticated user from `GET /api/goals`.
  */
 export async function getPools(): Promise<Pool[]> {
-  return [...poolsStore]
+  const goals = await httpClient.get<BackendGoalDto[]>('/goals')
+  const summaries = await Promise.all(goals.map((goal) => fetchGoalSummary(goal.id)))
+  return goals.map((goal, index) => mapGoalToPool(goal, summaries[index]))
 }
 
 /**
- * Finds a single pool by its id.
+ * Finds a single pool by UUID via `GET /api/goals/:id`.
+ * Returns `undefined` when the backend responds with 404.
  */
 export async function getPoolById(id: string): Promise<Pool | undefined> {
-  return poolsStore.find((pool) => pool.id === id)
+  try {
+    const goal = await httpClient.get<BackendGoalDto>(`/goals/${id}`)
+    const summary = await fetchGoalSummary(goal.id)
+    return mapGoalToPool(goal, summary)
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) {
+      return undefined
+    }
+    throw err
+  }
 }
 
 /**
- * Creates a new pool in the mock store.
+ * Creates a new pool via `POST /api/goals`.
  */
 export async function createPool(dto: CreatePoolDto): Promise<Pool> {
-  const newPool: Pool = {
-    id: `pool-${Date.now()}`,
+  const description = dto.description.trim()
+  const imageUrl = dto.imageUrl?.trim()
+
+  const goal = await httpClient.post<BackendGoalDto>('/goals', {
     name: dto.name.trim(),
-    description: dto.description.trim(),
-    goalAmount: dto.goalAmount,
-    collectedAmount: 0,
-    contributionsCount: 0,
-    status: 'active',
-    emoji: dto.emoji || '🐄',
-    createdAt: new Date().toISOString(),
-  }
-  poolsStore.unshift(newPool)
-  return newPool
+    ...(description ? { description } : {}),
+    ...(imageUrl ? { imageUrl } : {}),
+    targetAmount: dto.goalAmount,
+    currency: dto.currency ?? 'USD',
+    deadline: dto.deadline ? new Date(dto.deadline).toISOString() : resolveDefaultDeadline(),
+    status: 'open',
+  })
+
+  return mapGoalToPool(goal)
 }
 
 /**
- * Updates collected total when a contribution is registered.
+ * Kept as a no-op until the contributions module is migrated to the backend API in the next step.
  */
-export function addCollectedAmount(poolId: string, amount: number): void {
-  const pool = poolsStore.find((item) => item.id === poolId)
-  if (!pool) return
-
-  pool.collectedAmount += amount
-  pool.contributionsCount += 1
-  if (pool.collectedAmount >= pool.goalAmount) {
-    pool.status = 'completed'
-  }
+export function addCollectedAmount(_poolId: string, _amount: number): void {
+  void _poolId
+  void _amount
 }

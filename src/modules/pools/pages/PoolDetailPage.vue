@@ -24,14 +24,21 @@ const navLinks: NavbarLink[] = [
 const pool = ref<Pool | undefined>(undefined)
 const contributions = ref<Contribution[]>([])
 const loading = ref(true)
+const errorMessage = ref('')
 
 onMounted(async () => {
   const poolId = String(route.params.id ?? '')
-  pool.value = await getPoolById(poolId)
-  if (pool.value) {
-    contributions.value = await getContributionsByPool(poolId)
+  try {
+    pool.value = await getPoolById(poolId)
+    if (pool.value) {
+      contributions.value = await getContributionsByPool(poolId)
+    }
+  } catch (err) {
+    errorMessage.value =
+      err instanceof Error ? err.message : 'No se pudo cargar el detalle de la vaca.'
+  } finally {
+    loading.value = false
   }
-  loading.value = false
 })
 
 function goBack(): void {
@@ -66,6 +73,10 @@ function goToContribute(): void {
       </div>
 
       <p v-if="loading" class="text-secondary">Cargando detalle...</p>
+
+      <p v-else-if="errorMessage" class="pool-detail-page__alert" role="alert">
+        {{ errorMessage }}
+      </p>
 
       <section v-else-if="!pool" class="pool-detail-page__empty">
         <h1>Vaca no encontrada</h1>
@@ -117,6 +128,15 @@ function goToContribute(): void {
   &__top {
     display: flex;
     align-items: center;
+  }
+
+  &__alert {
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
   }
 
   &__empty {

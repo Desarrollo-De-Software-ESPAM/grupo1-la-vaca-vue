@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { contributionsRoutes } from '../contributions.routes'
@@ -20,7 +20,50 @@ function makeRouter() {
 }
 
 describe('ContributionCreatePage integration', () => {
+  const fetchMock = vi.fn<typeof fetch>()
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock)
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
+
   it('loads pool context, validates fields, submits contribution, and redirects back', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            id: 'pool-2',
+            userId: 'user-1',
+            name: 'Fondo para el paseo de la U',
+            description: 'Salida académica',
+            imageUrl: null,
+            targetAmount: 250,
+            currency: 'USD',
+            deadline: '2027-06-01T00:00:00.000Z',
+            status: 'open',
+            createdAt: '2026-12-18T14:30:00.000Z',
+            updatedAt: '2026-12-18T14:30:00.000Z',
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: 'pool-2',
+            targetAmount: 250,
+            approvedTotal: 180,
+            remainingAmount: 70,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+
     const router = makeRouter()
     await router.push('/pools/pool-2/contribute')
     await router.isReady()
@@ -42,6 +85,13 @@ describe('ContributionCreatePage integration', () => {
   })
 
   it('navigates back when clicking cancel', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Not found' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
     const router = makeRouter()
     await router.push('/pools/pool-1/contribute')
     await router.isReady()

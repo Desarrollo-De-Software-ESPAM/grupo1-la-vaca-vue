@@ -11,6 +11,8 @@ import { getPools } from '../services/pools.service'
 
 const router = useRouter()
 const pools = ref<Pool[]>([])
+const loading = ref(true)
+const errorMessage = ref('')
 
 const navLinks: NavbarLink[] = [
   { label: 'Inicio', to: '/' },
@@ -18,8 +20,24 @@ const navLinks: NavbarLink[] = [
   { label: 'Perfil', to: '/profile' },
 ]
 
-onMounted(async () => {
-  pools.value = await getPools()
+async function loadPools(): Promise<void> {
+  loading.value = true
+  errorMessage.value = ''
+
+  try {
+    pools.value = await getPools()
+  } catch (err) {
+    errorMessage.value =
+      err instanceof Error
+        ? err.message
+        : 'No se pudieron cargar tus vacas. Verifica tu sesión e intenta nuevamente.'
+  } finally {
+    loading.value = false
+  }
+}
+
+onMounted(() => {
+  void loadPools()
 })
 
 function goToCreate(): void {
@@ -60,7 +78,18 @@ function goToDetail(poolId: string): void {
         </BaseButton>
       </header>
 
-      <section class="pool-list-page__grid" aria-label="Listado de vacas">
+      <p v-if="loading" class="text-secondary">Cargando tus vacas...</p>
+
+      <p v-else-if="errorMessage" class="pool-list-page__alert" role="alert">
+        {{ errorMessage }}
+      </p>
+
+      <section v-else-if="pools.length === 0" class="pool-list-page__empty">
+        <p class="text-secondary">Todavía no tienes vacas creadas.</p>
+        <BaseButton variant="primary" @click="goToCreate">Crear mi primera vaca</BaseButton>
+      </section>
+
+      <section v-else class="pool-list-page__grid" aria-label="Listado de vacas">
         <PoolSummary v-for="pool in pools" :key="pool.id" :pool="pool">
           <template #actions>
             <BaseButton variant="outline" size="sm" @click="goToDetail(pool.id)">
@@ -117,6 +146,26 @@ function goToDetail(poolId: string): void {
   &__subtitle {
     font-size: var(--font-size-lg);
     color: var(--color-text-secondary);
+  }
+
+  &__alert {
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-danger-soft);
+    color: var(--color-danger);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+  }
+
+  &__empty {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-4);
+    padding: var(--space-8);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
   }
 
   &__grid {
