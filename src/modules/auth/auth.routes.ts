@@ -21,4 +21,9 @@ export const authRoutes: RouteRecordRaw[] = [
     name: 'reset-password',
     component: () => import('./pages/ResetPasswordPage.vue'),
   },
+  {
+    path: '/confirm-email',
+    name: 'confirm-email',
+    component: () => import('./pages/ConfirmEmailPage.vue'),
+  },
 ]

@@ -137,6 +137,28 @@ export async function fetchAuthenticatedUser(): Promise<AuthenticatedTokenPayloa
 }
 
 /**
+ * Verifies a user's email address via `POST /api/auth/verify-email`.
+ */
+export async function verifyEmail(token: string): Promise<{ message: string }> {
+  return httpClient.post<{ message: string }>(
+    '/auth/verify-email',
+    { token: token.trim() },
+    { skipAuth: true },
+  )
+}
+
+/**
+ * Requests a fresh confirmation email via `POST /api/auth/resend-verification`.
+ */
+export async function resendVerification(email: string): Promise<{ message: string }> {
+  return httpClient.post<{ message: string }>(
+    '/auth/resend-verification',
+    { email: email.trim().toLowerCase() },
+    { skipAuth: true },
+  )
+}
+
+/**
  * Requests a password reset link via `POST /api/auth/forgot-password`.
  */
 export async function requestPasswordReset(email: string): Promise<{ message: string }> {

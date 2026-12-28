@@ -8,6 +8,7 @@ import LoginPage from '../pages/LoginPage.vue'
 import RegisterPage from '../pages/RegisterPage.vue'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage.vue'
 import ResetPasswordPage from '../pages/ResetPasswordPage.vue'
+import ConfirmEmailPage from '../pages/ConfirmEmailPage.vue'
 
 const mockAuthResponse: AuthApiResponse = {
   accessToken: 'jwt-integration-token',
@@ -201,5 +202,38 @@ describe('Auth pages integration', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe('/login')
+  })
+
+  it('ConfirmEmailPage handles missing token, success, and invalid token', async () => {
+    const router = makeRouter()
+    await router.push('/confirm-email')
+    await router.isReady()
+
+    const missingWrapper = mount(ConfirmEmailPage, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(missingWrapper.text()).toContain('no contiene un token válido')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Email verified successfully' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    await router.push(`/confirm-email?token=${'c'.repeat(32)}`)
+    const successWrapper = mount(ConfirmEmailPage, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(successWrapper.text()).toContain('fue confirmado correctamente')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Token expirado' }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    const errWrapper = mount(ConfirmEmailPage, { global: { plugins: [router] } })
+    await flushPromises()
+    expect(errWrapper.text()).toContain('Token expirado')
   })
 })
