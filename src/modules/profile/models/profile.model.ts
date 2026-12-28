@@ -6,8 +6,6 @@ export interface UserProfile extends User {
   identificationNumber?: string
   phone?: string
   photoUrl?: string | null
-  activePoolsCount: number
-  totalContributed: number
 }
 
 export interface UpdateProfileDto {

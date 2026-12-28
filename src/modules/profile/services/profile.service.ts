@@ -38,8 +38,6 @@ function mapUserToProfile(dto: BackendUserDto): UserProfile {
     emailVerified: dto.emailVerified,
     isBlocked: dto.isBlocked,
     createdAt: dto.createdAt,
-    activePoolsCount: 0,
-    totalContributed: 0,
   }
 }
 

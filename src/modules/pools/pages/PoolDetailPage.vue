@@ -3,7 +3,8 @@ import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
 import type { BaseBadgeProps } from '@/design-system/atoms/BaseBadge.vue'
-import { AppFooter } from '@/design-system/organisms'
+import { ActionToolbar } from '@/design-system/molecules'
+import { AppFooter, ConfirmDialog } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
@@ -21,7 +22,7 @@ import { notify } from '@/shared/notifications'
 import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
 import type { Pool, PoolMember } from '../models/pool.model'
-import { getPoolById, getPoolMembers } from '../services/pools.service'
+import { closePool, getPoolById, getPoolMembers } from '../services/pools.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -47,9 +48,15 @@ const members = ref<PoolMember[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
 const reviewingId = ref<string | null>(null)
+const closeDialogOpen = ref(false)
+const closing = ref(false)
 
 const isOwner = computed(() =>
   Boolean(pool.value?.ownerId && currentUser.value?.id === pool.value.ownerId),
+)
+
+const canManagePool = computed(() =>
+  Boolean(pool.value && isOwner.value && pool.value.status !== 'closed'),
 )
 
 const inviteUrl = computed(() => {
@@ -159,6 +166,37 @@ function goToEdit(): void {
   if (!pool.value) return
   router.push(`/pools/${pool.value.id}/edit`)
 }
+
+function openCloseDialog(): void {
+  if (!canManagePool.value) return
+  closeDialogOpen.value = true
+}
+
+function closeCloseDialog(): void {
+  if (closing.value) return
+  closeDialogOpen.value = false
+}
+
+async function handleConfirmClose(): Promise<void> {
+  if (!pool.value || closing.value) return
+  closing.value = true
+  try {
+    const closed = await closePool(pool.value.id)
+    pool.value = {
+      ...closed,
+      collectedAmount: pool.value.collectedAmount,
+      contributionsCount: pool.value.contributionsCount,
+    }
+    closeDialogOpen.value = false
+    notify('success', 'Vaca cerrada correctamente.')
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'No se pudo cerrar la vaca.'
+    notify('error', message)
+  } finally {
+    closing.value = false
+  }
+}
 </script>
 
 <template>
@@ -168,11 +206,21 @@ function goToEdit(): void {
     </template>
 
     <div class="pool-detail-page">
-      <div class="pool-detail-page__top">
-        <BaseButton variant="ghost" size="sm" @click="goBack">
-          ← Volver a mis vacas
-        </BaseButton>
-      </div>
+      <ActionToolbar aria-label="Acciones de la vaca">
+        <template #leading>
+          <BaseButton variant="ghost" size="sm" @click="goBack">
+            ← Volver a mis vacas
+          </BaseButton>
+        </template>
+        <template v-if="canManagePool" #trailing>
+          <BaseButton variant="outline" size="sm" @click="goToEdit">
+            Editar
+          </BaseButton>
+          <BaseButton variant="danger" size="sm" @click="openCloseDialog">
+            Cerrar vaca
+          </BaseButton>
+        </template>
+      </ActionToolbar>
 
       <p v-if="loading" class="text-secondary">Cargando detalle...</p>
 
@@ -189,15 +237,7 @@ function goToEdit(): void {
       <div v-else class="pool-detail-page__content">
         <div class="pool-detail-page__main">
           <PoolSummary :pool="pool">
-            <template #actions>
-              <BaseButton
-                v-if="isOwner && pool.status !== 'closed'"
-                variant="outline"
-                size="sm"
-                @click="goToEdit"
-              >
-                Editar
-              </BaseButton>
+            <template v-if="pool.status !== 'closed'" #actions>
               <BaseButton variant="primary" size="sm" @click="goToContribute">
                 Registrar aporte
               </BaseButton>
@@ -292,6 +332,18 @@ function goToEdit(): void {
       </div>
     </div>
 
+    <ConfirmDialog
+      :open="closeDialogOpen"
+      title="Cerrar vaca"
+      :message="`¿Estás seguro de que deseas cerrar «${pool?.name ?? ''}»? Ya no se podrán editar sus datos ni recibir nuevos aportes.`"
+      confirm-label="Cerrar vaca"
+      cancel-label="Cancelar"
+      :loading="closing"
+      destructive
+      @confirm="handleConfirmClose"
+      @cancel="closeCloseDialog"
+    />
+
     <template #footer>
       <AppFooter hide-login-link />
     </template>
@@ -307,11 +359,6 @@ function goToEdit(): void {
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
-
-  &__top {
-    display: flex;
-    align-items: center;
-  }
 
   &__alert {
     padding: var(--space-4);

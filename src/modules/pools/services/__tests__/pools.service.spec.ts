@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendGoalDto, GoalProgressSummaryDto } from '../../models/pool.model'
 import {
-  addCollectedAmount,
+  closePool,
   createPool,
   getPoolById,
   getPools,
@@ -143,8 +143,6 @@ describe('pools.service', () => {
     expect(body.targetAmount).toBe(100)
     expect(body.currency).toBe('EUR')
     expect(body.status).toBe('open')
-
-    expect(() => addCollectedAmount('goal-1', 10)).not.toThrow()
   })
 
   it('updates a goal via PATCH /goals/:id with selective fields', async () => {
@@ -182,5 +180,20 @@ describe('pools.service', () => {
 
     const cleared = await updatePool('goal-1', { emoji: null })
     expect(cleared.emoji).toBe('🐄')
+  })
+
+  it('closes a goal logically via PATCH /goals/:id/close', async () => {
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify(goalClosed), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+
+    const closed = await closePool('goal-2')
+    expect(closed.status).toBe('closed')
+    const [url, init] = fetchMock.mock.calls[0]!
+    expect(url).toMatch(/\/goals\/goal-2\/close$/)
+    expect(init?.method).toBe('PATCH')
   })
 })

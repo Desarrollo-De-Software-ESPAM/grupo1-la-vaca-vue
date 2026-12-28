@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { AppFooter, LoginForm, Navbar, PoolCard, PoolList, ToastContainer, UserMenu } from '../index'
+import {
+  AppFooter,
+  ConfirmDialog,
+  LoginForm,
+  Navbar,
+  PoolCard,
+  PoolList,
+  ToastContainer,
+  UserMenu,
+} from '../index'
 
 const globalStubs = { RouterLink: RouterLinkStub }
 
@@ -238,5 +247,62 @@ describe('ToastContainer', () => {
     const closeButtons = wrapper.findAll('button.toast__close')
     await closeButtons[0]?.trigger('click')
     expect(wrapper.emitted('dismiss')).toEqual([[1]])
+  })
+})
+
+describe('ConfirmDialog', () => {
+  it('renders alertdialog when open, handles Escape, backdrop click, cancel, and confirm', async () => {
+    const wrapper = mount(ConfirmDialog, {
+      props: {
+        open: true,
+        title: 'Eliminar vaca',
+        message: 'Esta acción no se puede deshacer.',
+        confirmLabel: 'Eliminar',
+        cancelLabel: 'Cancelar',
+        destructive: true,
+      },
+      attachTo: document.body,
+    })
+
+    const dialog = document.body.querySelector('[role="alertdialog"]')
+    expect(dialog).not.toBeNull()
+    expect(dialog?.textContent).toContain('Eliminar vaca')
+    expect(dialog?.textContent).toContain('Esta acción no se puede deshacer.')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    expect(wrapper.emitted('cancel')).toHaveLength(1)
+
+    const backdrop = document.body.querySelector('.confirm-dialog__backdrop') as HTMLElement
+    backdrop.click()
+    expect(wrapper.emitted('cancel')).toHaveLength(2)
+
+    const buttons = Array.from(dialog?.querySelectorAll('button') ?? [])
+    buttons[0]?.click()
+    expect(wrapper.emitted('cancel')).toHaveLength(3)
+
+    buttons[1]?.click()
+    expect(wrapper.emitted('confirm')).toHaveLength(1)
+    expect(buttons[1]?.classList.contains('base-button--danger')).toBe(true)
+
+    wrapper.unmount()
+  })
+
+  it('blocks closing via Escape or backdrop when loading', async () => {
+    const wrapper = mount(ConfirmDialog, {
+      props: {
+        open: true,
+        title: 'Eliminando',
+        message: 'Espera un momento.',
+        loading: true,
+      },
+      attachTo: document.body,
+    })
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    const backdrop = document.body.querySelector('.confirm-dialog__backdrop') as HTMLElement
+    backdrop.click()
+    expect(wrapper.emitted('cancel')).toBeUndefined()
+
+    wrapper.unmount()
   })
 })

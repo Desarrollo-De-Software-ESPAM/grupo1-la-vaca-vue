@@ -1,7 +1,7 @@
 <script setup lang="ts">
 export interface BaseButtonProps {
   /** Visual style variant */
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost' | 'danger'
   /** Button size */
   size?: 'sm' | 'md' | 'lg'
   /** Native button type */
@@ -128,6 +128,16 @@ withDefaults(defineProps<BaseButtonProps>(), {
     &:hover:not(:disabled) {
       background-color: var(--color-surface-subtle);
       color: var(--color-text);
+    }
+  }
+
+  &--danger {
+    background-color: var(--color-surface);
+    color: var(--color-danger);
+    border: 1px solid var(--color-danger);
+
+    &:hover:not(:disabled) {
+      background-color: var(--color-danger-soft);
     }
   }
 

@@ -12,6 +12,9 @@ export interface PoolSummaryProps {
 const props = defineProps<PoolSummaryProps>()
 
 const badgeInfo = computed(() => {
+  if (props.pool.status === 'closed') {
+    return { label: 'Cerrada', variant: 'neutral' as const }
+  }
   if (props.pool.status === 'completed') {
     return { label: 'Meta cumplida', variant: 'success' as const }
   }
