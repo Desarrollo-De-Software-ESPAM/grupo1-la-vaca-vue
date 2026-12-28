@@ -41,7 +41,7 @@ function mapGoalToPool(goal: BackendGoalDto, summary?: GoalProgressSummaryDto): 
     currency: goal.currency,
     deadline: goal.deadline,
     imageUrl: goal.imageUrl,
-    emoji: '🐄',
+    emoji: goal.emoji ?? '🐄',
     createdAt: goal.createdAt,
   }
 }
@@ -92,11 +92,13 @@ export async function getPoolById(id: string): Promise<Pool | undefined> {
 export async function createPool(dto: CreatePoolDto): Promise<Pool> {
   const description = dto.description.trim()
   const imageUrl = dto.imageUrl?.trim()
+  const emoji = dto.emoji?.trim()
 
   const goal = await httpClient.post<BackendGoalDto>('/goals', {
     name: dto.name.trim(),
     ...(description ? { description } : {}),
     ...(imageUrl ? { imageUrl } : {}),
+    ...(emoji ? { emoji } : {}),
     targetAmount: dto.goalAmount,
     currency: dto.currency ?? 'USD',
     deadline: dto.deadline ? new Date(dto.deadline).toISOString() : resolveDefaultDeadline(),

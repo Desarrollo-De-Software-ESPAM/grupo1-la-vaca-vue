@@ -12,6 +12,7 @@ export interface BackendGoalDto {
   name: string
   description: string | null
   imageUrl: string | null
+  emoji?: string | null
   targetAmount: number
   currency: GoalCurrency
   deadline: string

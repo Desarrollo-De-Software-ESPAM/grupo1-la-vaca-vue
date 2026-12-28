@@ -7,6 +7,7 @@ import { clearNotifications, notifications } from '@/shared/notifications'
 import type { BackendGoalDto } from '../models/pool.model'
 import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
+import EmojiPicker from '../components/EmojiPicker.vue'
 import PoolListPage from '../pages/PoolListPage.vue'
 import PoolDetailPage from '../pages/PoolDetailPage.vue'
 import PoolCreatePage from '../pages/PoolCreatePage.vue'
@@ -874,5 +875,38 @@ describe('Pools pages integration', () => {
     expect(wrapper.text()).toContain('Aporte pendiente')
     expect(wrapper.text()).toContain('sin-nombre@example.com')
     expect(wrapper.text()).toContain('Sin aporte')
+  })
+
+  it('EmojiPicker opens on click, selects preset/custom emojis, and closes on Escape or outside click', async () => {
+    const wrapper = mount(EmojiPicker, {
+      props: { modelValue: '🐄' },
+      attachTo: document.body,
+    })
+
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await wrapper.get('.emoji-picker__trigger').trigger('click')
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(true)
+
+    await wrapper.get('[aria-label="Elegir ✈️"]').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.[0]).toEqual(['✈️'])
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await wrapper.get('.emoji-picker__trigger').trigger('click')
+    await wrapper.get('.emoji-picker__custom-input').setValue(' 🎸 ')
+    await wrapper.get('.emoji-picker__custom-btn').trigger('click')
+    expect(wrapper.emitted('update:modelValue')?.[1]).toEqual(['🎸'])
+
+    await wrapper.get('.emoji-picker__trigger').trigger('click')
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await flushPromises()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    await wrapper.get('.emoji-picker__trigger').trigger('click')
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await flushPromises()
+    expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
+
+    wrapper.unmount()
   })
 })

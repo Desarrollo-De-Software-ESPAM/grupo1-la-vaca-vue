@@ -8,6 +8,7 @@ import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import { notify } from '@/shared/notifications'
+import EmojiPicker from '../components/EmojiPicker.vue'
 import type { GoalCurrency } from '../models/pool.model'
 import { createPool } from '../services/pools.service'
 
@@ -25,6 +26,7 @@ const form = reactive({
   goalAmount: '',
   currency: 'USD' as GoalCurrency,
   deadline: '',
+  emoji: '🐄',
 })
 
 const errors = reactive({
@@ -81,6 +83,7 @@ async function handleSubmit(): Promise<void> {
       goalAmount: Number(form.goalAmount),
       currency: form.currency,
       deadline: form.deadline,
+      emoji: form.emoji,
     })
     notify('success', `Vaca "${created.name}" creada correctamente.`)
     await router.push(`/pools/${created.id}`)
@@ -161,6 +164,11 @@ function goBack(): void {
             :error="errors.deadline"
             required
           />
+
+          <div class="pool-create-page__field">
+            <label for="pool-emoji" class="pool-create-page__label">Ícono (opcional)</label>
+            <EmojiPicker id="pool-emoji" v-model="form.emoji" />
+          </div>
 
           <div class="pool-create-page__full">
             <FormField
