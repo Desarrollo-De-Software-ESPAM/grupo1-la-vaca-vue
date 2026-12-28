@@ -72,3 +72,32 @@ export interface CreatePoolDto {
   imageUrl?: string
   emoji?: string
 }
+
+/**
+ * Response returned by `POST /api/goals/join`.
+ */
+export interface JoinPoolApiResponse {
+  goal: BackendGoalDto
+  member: {
+    id: string
+    goalId: string
+    userId: string
+    role: 'owner' | 'member'
+    joinedAt: string
+  }
+}
+
+/**
+ * Member record returned by `GET /api/goals/:id/members`.
+ */
+export interface PoolMember {
+  id: string
+  goalId: string
+  userId: string
+  role: 'owner' | 'member'
+  joinedAt: string
+  firstName?: string
+  lastName?: string
+  email?: string
+  photoUrl?: string | null
+}

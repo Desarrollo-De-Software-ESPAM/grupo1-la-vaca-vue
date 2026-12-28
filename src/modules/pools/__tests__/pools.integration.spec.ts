@@ -10,6 +10,7 @@ import PoolSummary from '../components/PoolSummary.vue'
 import PoolListPage from '../pages/PoolListPage.vue'
 import PoolDetailPage from '../pages/PoolDetailPage.vue'
 import PoolCreatePage from '../pages/PoolCreatePage.vue'
+import PoolJoinPage from '../pages/PoolJoinPage.vue'
 
 const sampleGoal: BackendGoalDto = {
   id: '550e8400-e29b-41d4-a716-446655440010',
@@ -95,6 +96,7 @@ describe('Pools pages integration', () => {
   const fetchMock = vi.fn<typeof fetch>()
 
   beforeEach(() => {
+    fetchMock.mockReset()
     vi.stubGlobal('fetch', fetchMock)
   })
 
@@ -206,7 +208,7 @@ describe('Pools pages integration', () => {
   it('PoolDetailPage renders pool details, missing state, error state, and navigates', async () => {
     fetchMock
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(sampleGoal), {
+        new Response(JSON.stringify({ ...sampleGoal, inviteCode: 'cb2a1f9e6d3b' }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -234,6 +236,12 @@ describe('Pools pages integration', () => {
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
       )
 
     const router = makeRouter()
@@ -387,7 +395,7 @@ describe('Pools pages integration', () => {
 
     fetchMock
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(sampleGoal), {
+        new Response(JSON.stringify({ ...sampleGoal, inviteCode: 'cb2a1f9e6d3b' }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -415,6 +423,13 @@ describe('Pools pages integration', () => {
           }),
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
+      )
+      // GET /goals/:id/members
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
       )
       // PATCH approve
       .mockResolvedValueOnce(
@@ -478,6 +493,103 @@ describe('Pools pages integration', () => {
     clearNotifications()
   })
 
+  it('PoolDetailPage shows error toast when approving a contribution fails', async () => {
+    const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
+    await logout()
+    clearNotifications()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-owner',
+        user: {
+          id: sampleGoal.userId,
+          name: 'Owner User',
+          firstName: 'Owner',
+          lastName: 'User',
+          identificationNumber: '123456',
+          email: 'owner@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    const pendingContribution = {
+      id: 'contrib-err',
+      goalId: sampleGoal.id,
+      userId: 'member-1',
+      amount: 10,
+      paymentMethod: 'transfer',
+      status: 'pending',
+      createdAt: '2026-12-27T10:00:00.000Z',
+      updatedAt: '2026-12-27T10:00:00.000Z',
+    }
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingContribution],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingContribution],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      // GET /goals/:id/members
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify([]), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Forbidden review' }), {
+          status: 403,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}`)
+    await router.isReady()
+
+    const wrapper = mount(PoolDetailPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    await wrapper.findAll('button').find((b) => b.text() === 'Aprobar')?.trigger('click')
+    await flushPromises()
+
+    expect(notifications.value.some((n) => n.message.includes('Forbidden review'))).toBe(true)
+
+    await logout()
+    clearNotifications()
+  })
+
   it('PoolDetailPage hides approve/reject buttons for non-owners and handles review errors', async () => {
     const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
     await logout()
@@ -515,7 +627,7 @@ describe('Pools pages integration', () => {
 
     fetchMock
       .mockResolvedValueOnce(
-        new Response(JSON.stringify(sampleGoal), {
+        new Response(JSON.stringify({ ...sampleGoal, inviteCode: 'cb2a1f9e6d3b' }), {
           status: 200,
           headers: { 'content-type': 'application/json' },
         }),
@@ -557,5 +669,210 @@ describe('Pools pages integration', () => {
     expect(wrapper.findAll('button').filter((b) => b.text() === 'Rechazar')).toHaveLength(0)
 
     await logout()
+  })
+
+  it('PoolJoinPage joins a pool by inviteCode and handles 404/409/400 errors', async () => {
+    clearNotifications()
+    const goalWithInvite: BackendGoalDto = { ...sampleGoal, inviteCode: 'cb2a1f9e6d3b' }
+
+    const router = makeRouter()
+    await router.push('/join/CB2A1F9E6D3B')
+    await router.isReady()
+
+    const wrapper = mount(PoolJoinPage, { global: { plugins: [router] } })
+    expect(wrapper.text()).toContain('CB2A1F9E6D3B')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Not found' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('no es válido')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Conflict' }), {
+        status: 409,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Ya eres miembro')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Closed' }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('ya no está abierta')
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Unexpected API failure' }), {
+        status: 500,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Unexpected API failure')
+
+    fetchMock.mockRejectedValueOnce(new Error('Network down'))
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Network down')
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goal: goalWithInvite,
+            member: {
+              id: 'gm-1',
+              goalId: sampleGoal.id,
+              userId: 'user-2',
+              role: 'member',
+              joinedAt: '2026-12-28T10:00:00.000Z',
+            },
+          }),
+          { status: 201, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(goalWithInvite), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    await wrapper.findAll('button').find((b) => b.text().includes('Confirmar y unirme'))?.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe(`/pools/${sampleGoal.id}`)
+    expect(notifications.value.some((n) => n.message.includes('Te uniste'))).toBe(true)
+
+    await router.push('/join/CB2A1F9E6D3B')
+    await wrapper.findAll('button').find((b) => b.text().includes('Ir a mis vacas'))?.trigger('click')
+    await flushPromises()
+    expect(router.currentRoute.value.path).toBe('/pools')
+
+    clearNotifications()
+  })
+
+  it('PoolDetailPage renders members list with role and contribution status badges', async () => {
+    const membersPayload = [
+      {
+        id: 'gm-1',
+        goalId: sampleGoal.id,
+        userId: sampleGoal.userId,
+        role: 'owner',
+        joinedAt: '2026-12-27T00:00:00.000Z',
+        firstName: 'Ana',
+        lastName: 'Pérez',
+        email: 'ana@example.com',
+        photoUrl: null,
+      },
+      {
+        id: 'gm-2',
+        goalId: sampleGoal.id,
+        userId: 'member-pending',
+        role: 'member',
+        joinedAt: '2026-12-27T01:00:00.000Z',
+        firstName: 'Luis',
+        lastName: 'Gómez',
+        email: 'luis@example.com',
+        photoUrl: null,
+      },
+      {
+        id: 'gm-3',
+        goalId: sampleGoal.id,
+        userId: 'member-none',
+        role: 'member',
+        joinedAt: '2026-12-27T02:00:00.000Z',
+        email: 'sin-nombre@example.com',
+        photoUrl: null,
+      },
+    ]
+
+    const contribsPayload = [
+      {
+        id: 'c-1',
+        goalId: sampleGoal.id,
+        userId: sampleGoal.userId,
+        amount: 25,
+        paymentMethod: 'transfer',
+        status: 'approved',
+        createdAt: '2026-12-27T10:00:00.000Z',
+        updatedAt: '2026-12-27T10:00:00.000Z',
+      },
+      {
+        id: 'c-2',
+        goalId: sampleGoal.id,
+        userId: 'member-pending',
+        amount: 10,
+        paymentMethod: 'cash',
+        status: 'pending',
+        createdAt: '2026-12-27T11:00:00.000Z',
+        updatedAt: '2026-12-27T11:00:00.000Z',
+      },
+    ]
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 25,
+            remainingAmount: 25,
+            contributions: contribsPayload,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 25,
+            remainingAmount: 25,
+            contributions: contribsPayload,
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(membersPayload), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}`)
+    await router.isReady()
+
+    const wrapper = mount(PoolDetailPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Miembros (3)')
+    expect(wrapper.text()).toContain('Ana Pérez')
+    expect(wrapper.text()).toContain('Creador')
+    expect(wrapper.text()).toContain('Aportó')
+    expect(wrapper.text()).toContain('Luis Gómez')
+    expect(wrapper.text()).toContain('Aporte pendiente')
+    expect(wrapper.text()).toContain('sin-nombre@example.com')
+    expect(wrapper.text()).toContain('Sin aporte')
   })
 })

@@ -20,8 +20,8 @@ import {
 import { notify } from '@/shared/notifications'
 import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
-import type { Pool } from '../models/pool.model'
-import { getPoolById } from '../services/pools.service'
+import type { Pool, PoolMember } from '../models/pool.model'
+import { getPoolById, getPoolMembers } from '../services/pools.service'
 
 const route = useRoute()
 const router = useRouter()
@@ -43,6 +43,7 @@ const STATUS_BADGE_MAP: Record<
 
 const pool = ref<Pool | undefined>(undefined)
 const contributions = ref<Contribution[]>([])
+const members = ref<PoolMember[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
 const reviewingId = ref<string | null>(null)
@@ -51,12 +52,23 @@ const isOwner = computed(() =>
   Boolean(pool.value?.ownerId && currentUser.value?.id === pool.value.ownerId),
 )
 
+const inviteUrl = computed(() => {
+  if (!pool.value?.inviteCode) return undefined
+  const origin = typeof window !== 'undefined' ? window.location.origin : ''
+  return `${origin}/join/${pool.value.inviteCode}`
+})
+
 onMounted(async () => {
   const poolId = String(route.params.id ?? '')
   try {
     pool.value = await getPoolById(poolId)
     if (pool.value) {
-      contributions.value = await getContributionsByPool(poolId)
+      const [contribList, memberList] = await Promise.all([
+        getContributionsByPool(poolId),
+        getPoolMembers(poolId).catch(() => [] as PoolMember[]),
+      ])
+      contributions.value = contribList
+      members.value = memberList
     }
   } catch (err) {
     errorMessage.value =
@@ -77,6 +89,29 @@ function formatAmount(amount: number): string {
 
 function getStatusBadge(status: ContributionStatus) {
   return STATUS_BADGE_MAP[status]
+}
+
+function getMemberDisplayName(member: PoolMember): string {
+  const fullName = `${member.firstName ?? ''} ${member.lastName ?? ''}`.trim()
+  return fullName || member.email || 'Participante'
+}
+
+function getMemberContributionBadge(userId: string): {
+  label: string
+  variant: NonNullable<BaseBadgeProps['variant']>
+} {
+  const userContribs = contributions.value.filter((item) => item.userId === userId)
+  const approvedTotal = userContribs
+    .filter((item) => item.status === 'approved')
+    .reduce((sum, item) => sum + item.amount, 0)
+
+  if (approvedTotal > 0) {
+    return { label: `Aportó ${formatAmount(approvedTotal)}`, variant: 'success' }
+  }
+  if (userContribs.some((item) => item.status === 'pending')) {
+    return { label: 'Aporte pendiente', variant: 'warning' }
+  }
+  return { label: 'Sin aporte', variant: 'neutral' }
 }
 
 async function handleReview(contributionId: string, action: 'approve' | 'reject'): Promise<void> {
@@ -155,7 +190,41 @@ function goToContribute(): void {
           </template>
         </PoolSummary>
 
-        <PoolInviteActions :pool-id="pool.id" :pool-name="pool.name" />
+        <PoolInviteActions
+          :pool-id="pool.id"
+          :pool-name="pool.name"
+          :invite-url="inviteUrl"
+        />
+
+        <section
+          v-if="members.length > 0"
+          class="pool-detail-page__contributions"
+          aria-labelledby="pool-members-title"
+        >
+          <h2 id="pool-members-title" class="pool-detail-page__section-title">
+            Miembros ({{ members.length }})
+          </h2>
+
+          <ul class="pool-detail-page__list">
+            <li
+              v-for="member in members"
+              :key="member.id"
+              class="pool-detail-page__item"
+            >
+              <div class="pool-detail-page__item-info">
+                <span class="pool-detail-page__item-name">{{
+                  getMemberDisplayName(member)
+                }}</span>
+                <BaseBadge :variant="member.role === 'owner' ? 'primary' : 'info'">
+                  {{ member.role === 'owner' ? 'Creador' : 'Miembro' }}
+                </BaseBadge>
+              </div>
+              <BaseBadge :variant="getMemberContributionBadge(member.userId).variant">
+                {{ getMemberContributionBadge(member.userId).label }}
+              </BaseBadge>
+            </li>
+          </ul>
+        </section>
 
         <section class="pool-detail-page__contributions">
           <h2 class="pool-detail-page__section-title">Aportes recientes</h2>

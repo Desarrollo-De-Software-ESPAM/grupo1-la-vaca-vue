@@ -3,7 +3,9 @@ import type {
   BackendGoalDto,
   CreatePoolDto,
   GoalProgressSummaryDto,
+  JoinPoolApiResponse,
   Pool,
+  PoolMember,
   PoolStatus,
 } from '../models/pool.model'
 
@@ -102,6 +104,23 @@ export async function createPool(dto: CreatePoolDto): Promise<Pool> {
   })
 
   return mapGoalToPool(goal)
+}
+
+/**
+ * Fetches members belonging to a pool via `GET /api/goals/:id/members`.
+ */
+export async function getPoolMembers(poolId: string): Promise<PoolMember[]> {
+  return httpClient.get<PoolMember[]>(`/goals/${poolId}/members`)
+}
+
+/**
+ * Joins an existing open pool via `POST /api/goals/join` using a shareable invite code.
+ */
+export async function joinPoolByInviteCode(inviteCode: string): Promise<Pool> {
+  const response = await httpClient.post<JoinPoolApiResponse>('/goals/join', {
+    inviteCode: inviteCode.trim().toLowerCase(),
+  })
+  return mapGoalToPool(response.goal)
 }
 
 /**

@@ -19,4 +19,10 @@ export const poolsRoutes: RouteRecordRaw[] = [
     meta: { requiresAuth: true },
     component: () => import('./pages/PoolDetailPage.vue'),
   },
+  {
+    path: '/join/:inviteCode',
+    name: 'pools-join',
+    meta: { requiresAuth: true },
+    component: () => import('./pages/PoolJoinPage.vue'),
+  },
 ]
