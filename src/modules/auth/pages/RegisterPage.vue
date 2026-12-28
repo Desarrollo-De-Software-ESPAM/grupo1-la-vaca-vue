@@ -129,6 +129,7 @@ async function handleSubmit(): Promise<void> {
   <AuthLayout
     title="Crear cuenta"
     subtitle="Únete a La Vaca y organiza aportes grupales sin complicaciones."
+    wide
   >
     <template #header>
       <Navbar
@@ -143,7 +144,7 @@ async function handleSubmit(): Promise<void> {
     </template>
 
     <form class="register-form" novalidate @submit.prevent="handleSubmit">
-      <p v-if="errorMessage" class="register-form__alert" role="alert">
+      <p v-if="errorMessage" class="register-form__alert register-form__full" role="alert">
         {{ errorMessage }}
       </p>
 
@@ -181,18 +182,6 @@ async function handleSubmit(): Promise<void> {
       />
 
       <FormField
-        id="register-email"
-        v-model="form.email"
-        type="email"
-        label="Correo electrónico"
-        placeholder="ejemplo@espam.edu.ec"
-        autocomplete="email"
-        :error="touched ? errors.email : ''"
-        :disabled="loading"
-        required
-      />
-
-      <FormField
         id="register-phone"
         v-model="form.phone"
         type="tel"
@@ -203,12 +192,26 @@ async function handleSubmit(): Promise<void> {
         :disabled="loading"
       />
 
+      <div class="register-form__full">
+        <FormField
+          id="register-email"
+          v-model="form.email"
+          type="email"
+          label="Correo electrónico"
+          placeholder="ejemplo@espam.edu.ec"
+          autocomplete="email"
+          :error="touched ? errors.email : ''"
+          :disabled="loading"
+          required
+        />
+      </div>
+
       <FormField
         id="register-password"
         v-model="form.password"
         type="password"
         label="Contraseña"
-        placeholder="Mínimo 8 caracteres, mayús., minús., número y símbolo"
+        placeholder="Mín. 8, A-Z, a-z, 0-9 y símbolo"
         autocomplete="new-password"
         :error="touched ? errors.password : ''"
         :disabled="loading"
@@ -227,9 +230,11 @@ async function handleSubmit(): Promise<void> {
         required
       />
 
-      <BaseButton type="submit" variant="primary" block :loading="loading">
-        Registrarse
-      </BaseButton>
+      <div class="register-form__full">
+        <BaseButton type="submit" variant="primary" block :loading="loading">
+          Registrarse
+        </BaseButton>
+      </div>
     </form>
 
     <template #footer>
@@ -244,10 +249,22 @@ async function handleSubmit(): Promise<void> {
 </template>
 
 <style scoped lang="scss">
+@use '@/styles/tokens' as *;
+
 .register-form {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr;
   gap: var(--space-4);
+
+  @include respond-to(md) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  &__full {
+    @include respond-to(md) {
+      grid-column: 1 / -1;
+    }
+  }
 
   &__alert {
     padding: var(--space-3) var(--space-4);

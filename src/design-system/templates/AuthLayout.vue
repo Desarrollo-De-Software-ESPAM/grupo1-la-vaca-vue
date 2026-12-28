@@ -2,11 +2,13 @@
 export interface AuthLayoutProps {
   title?: string
   subtitle?: string
+  wide?: boolean
 }
 
 withDefaults(defineProps<AuthLayoutProps>(), {
   title: undefined,
   subtitle: undefined,
+  wide: false,
 })
 </script>
 
@@ -17,7 +19,7 @@ withDefaults(defineProps<AuthLayoutProps>(), {
     </div>
 
     <main class="auth-layout__main">
-      <section class="auth-layout__card">
+      <section class="auth-layout__card" :class="{ 'auth-layout__card--wide': wide }">
         <div v-if="title || subtitle || $slots.heading" class="auth-layout__heading">
           <slot name="heading">
             <h1 v-if="title" class="auth-layout__title">{{ title }}</h1>
@@ -70,6 +72,12 @@ withDefaults(defineProps<AuthLayoutProps>(), {
     @include respond-to(md) {
       padding: var(--space-8);
     }
+
+    &--wide {
+      @include respond-to(md) {
+        max-width: 720px;
+      }
+    }
   }
 
   &__card {
@@ -86,6 +94,12 @@ withDefaults(defineProps<AuthLayoutProps>(), {
 
     @include respond-to(md) {
       padding: var(--space-8);
+    }
+
+    &--wide {
+      @include respond-to(md) {
+        max-width: 720px;
+      }
     }
   }
 
