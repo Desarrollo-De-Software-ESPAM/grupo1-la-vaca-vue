@@ -30,7 +30,7 @@ withDefaults(defineProps<MemberChipProps>(), {
 .member-chip {
   &__amount {
     font-weight: var(--font-weight-bold);
-    color: var(--color-success);
+    color: var(--color-success-text);
   }
 
   &__name {

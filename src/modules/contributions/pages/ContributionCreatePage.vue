@@ -121,15 +121,21 @@ function goBack(): void {
 </template>
 
 <style scoped lang="scss">
+@use '@/styles/tokens' as *;
+
 .contribution-create-page {
-  padding-block: var(--space-8);
+  padding-block: var(--space-6);
   max-width: 600px;
   display: flex;
   flex-direction: column;
   gap: var(--space-6);
 
+  @include respond-to(md) {
+    padding-block: var(--space-8);
+  }
+
   &__card {
-    padding: var(--space-8);
+    padding: var(--space-5);
     background-color: var(--color-surface);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-lg);
@@ -137,6 +143,10 @@ function goBack(): void {
     display: flex;
     flex-direction: column;
     gap: var(--space-6);
+
+    @include respond-to(md) {
+      padding: var(--space-8);
+    }
   }
 
   &__header {
@@ -164,6 +174,7 @@ function goBack(): void {
 
   &__actions {
     display: flex;
+    flex-wrap: wrap;
     justify-content: flex-end;
     gap: var(--space-3);
     padding-top: var(--space-2);

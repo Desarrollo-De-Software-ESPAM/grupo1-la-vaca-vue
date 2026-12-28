@@ -69,6 +69,7 @@ const badgeInfo = computed(() => {
 
   &__header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--space-3);
