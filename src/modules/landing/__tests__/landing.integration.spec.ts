@@ -191,6 +191,62 @@ describe('LandingPage integration', () => {
           { status: 200, headers: { 'content-type': 'application/json' } },
         ),
       )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: 'goal-1',
+            targetAmount: 100,
+            approvedTotal: 40,
+            remainingAmount: 60,
+            contributions: [
+              {
+                id: 'c1',
+                goalId: 'goal-1',
+                userId: 'u2',
+                amount: 15,
+                paymentMethod: 'cash',
+                status: 'approved',
+                createdAt: '2026-12-21T10:00:00.000Z',
+              },
+              {
+                id: 'c0',
+                goalId: 'goal-1',
+                userId: 'u3',
+                amount: 25,
+                paymentMethod: 'transfer',
+                status: 'approved',
+                createdAt: '2026-12-22T10:00:00.000Z',
+              },
+            ],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: 'm1',
+              goalId: 'goal-1',
+              userId: 'u1',
+              role: 'owner',
+              joinedAt: '2026-12-20T18:00:00.000Z',
+              firstName: 'Alex',
+              lastName: 'Vázquez',
+            },
+            {
+              id: 'm2',
+              goalId: 'goal-1',
+              userId: 'u3',
+              role: 'member',
+              joinedAt: '2026-12-20T19:00:00.000Z',
+              firstName: 'Silvana',
+              lastName: 'Salazar',
+            },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
 
     await login({ email: 'alex@espam.edu.ec', password: 'Password123!' })
 
@@ -203,6 +259,86 @@ describe('LandingPage integration', () => {
 
     expect(wrapper.get('#demo').text()).toContain('Viaje real DB')
     expect(wrapper.get('#demo').text()).toContain('Segunda vaca DB')
+    expect(wrapper.get('#demo').text()).toContain('+$25')
+    expect(wrapper.get('#demo').text()).toContain('Silvana')
+    expect(wrapper.get('#demo').text()).toContain('aportó')
     expect(wrapper.get('#demo').text()).not.toContain('Pizza de viernes de estudio')
+  })
+
+  it('hides the latest contribution toast when contributions fetch fails or pool has only rejected entries', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            accessToken: 'jwt-landing-token',
+            user: {
+              id: 'u1',
+              firstName: 'Alex',
+              lastName: 'Vázquez',
+              identificationNumber: '1312345678',
+              email: 'alex@espam.edu.ec',
+              phone: null,
+              photoUrl: null,
+              role: 'user',
+              emailVerified: true,
+              isBlocked: false,
+              createdAt: '2026-01-15T10:00:00.000Z',
+              updatedAt: '2026-01-15T10:00:00.000Z',
+            },
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify([
+            {
+              id: 'goal-1',
+              userId: 'u1',
+              name: 'Viaje real DB',
+              description: 'Desc',
+              imageUrl: null,
+              targetAmount: 100,
+              currency: 'USD',
+              deadline: '2027-06-01T00:00:00.000Z',
+              status: 'open',
+              createdAt: '2026-12-20T18:00:00.000Z',
+              updatedAt: '2026-12-20T18:00:00.000Z',
+            },
+          ]),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: 'goal-1',
+            targetAmount: 100,
+            approvedTotal: 0,
+            remainingAmount: 100,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'error' }), {
+          status: 500,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(new Response(JSON.stringify([]), { status: 200 }))
+
+    await login({ email: 'alex@espam.edu.ec', password: 'Password123!' })
+
+    const router = makeRouter()
+    await router.push('/')
+    await router.isReady()
+
+    const wrapper = mount(LandingPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.get('#demo').text()).toContain('Viaje real DB')
+    expect(wrapper.find('.landing-visual__toast').exists()).toBe(false)
   })
 })
