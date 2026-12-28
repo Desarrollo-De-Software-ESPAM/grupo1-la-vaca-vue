@@ -396,8 +396,6 @@ const faqs = [
     width: 100%;
     height: auto;
     display: block;
-    mix-blend-mode: multiply;
-    border-radius: var(--radius-xl);
   }
 
   &__cards {
