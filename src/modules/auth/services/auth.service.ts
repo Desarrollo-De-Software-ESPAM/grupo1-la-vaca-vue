@@ -1,3 +1,4 @@
+import { computed, shallowRef } from 'vue'
 import { httpClient, setAccessTokenGetter } from '@/shared/http-client'
 import type {
   AuthApiResponse,
@@ -11,7 +12,26 @@ import type {
 
 const SESSION_STORAGE_KEY = 'la-vaca-session'
 
-let inMemorySession: AuthSession | null = null
+function readStoredSession(): AuthSession | null {
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY)
+    if (!raw) return null
+    return JSON.parse(raw) as AuthSession
+  } catch {
+    return null
+  }
+}
+
+const sessionState = shallowRef<AuthSession | null>(readStoredSession())
+
+/** Reactive readonly auth session updated immediately on login, register, and logout. */
+export const currentSession = computed(() => sessionState.value)
+
+/** Reactive readonly authenticated user, or `null` when signed out. */
+export const currentUser = computed(() => sessionState.value?.user ?? null)
+
+/** Reactive authentication flag. */
+export const isAuthenticated = computed(() => sessionState.value !== null)
 
 function mapBackendUser(dto: BackendUserDto): User {
   const fullName = `${dto.firstName} ${dto.lastName}`.trim()
@@ -40,7 +60,7 @@ function mapAuthResponse(response: AuthApiResponse): AuthSession {
 }
 
 function persistSession(session: AuthSession | null): void {
-  inMemorySession = session
+  sessionState.value = session
   try {
     if (session) {
       localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session))
@@ -53,15 +73,12 @@ function persistSession(session: AuthSession | null): void {
 }
 
 export function getCurrentSession(): AuthSession | null {
-  if (inMemorySession) return inMemorySession
-  try {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY)
-    if (!raw) return null
-    inMemorySession = JSON.parse(raw) as AuthSession
-    return inMemorySession
-  } catch {
-    return null
+  if (sessionState.value) return sessionState.value
+  const stored = readStoredSession()
+  if (stored) {
+    sessionState.value = stored
   }
+  return sessionState.value
 }
 
 export function getCurrentUser(): User | null {

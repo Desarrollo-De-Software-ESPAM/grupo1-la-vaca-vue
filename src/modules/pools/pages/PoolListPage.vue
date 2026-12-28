@@ -2,9 +2,10 @@
 import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
-import { AppFooter, Navbar } from '@/design-system/organisms'
+import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
+import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import PoolSummary from '../components/PoolSummary.vue'
 import type { Pool } from '../models/pool.model'
 import { getPools } from '../services/pools.service'
@@ -52,15 +53,7 @@ function goToDetail(poolId: string): void {
 <template>
   <DashboardLayout>
     <template #navbar>
-      <Navbar
-        brand="La Vaca"
-        brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear Vaca"
-        action-to="/pools/new"
-      />
+      <AuthNavbar :links="navLinks" />
     </template>
 
     <div class="pool-list-page">

@@ -20,12 +20,19 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  if (to.meta.requiresAuth && !getCurrentSession()) {
+  const hasSession = Boolean(getCurrentSession())
+
+  if (to.meta.requiresAuth && !hasSession) {
     return {
       name: 'login',
       query: { redirect: to.fullPath },
     }
   }
+
+  if (hasSession && (to.name === 'login' || to.name === 'register')) {
+    return { name: 'pools-list' }
+  }
+
   return true
 })
 

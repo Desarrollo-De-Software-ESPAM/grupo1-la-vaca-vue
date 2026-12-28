@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { mount, RouterLinkStub } from '@vue/test-utils'
-import { AppFooter, LoginForm, Navbar, PoolCard, PoolList } from '../index'
+import { AppFooter, LoginForm, Navbar, PoolCard, PoolList, UserMenu } from '../index'
 
 const globalStubs = { RouterLink: RouterLinkStub }
 
@@ -174,5 +174,49 @@ describe('LoginForm', () => {
     expect(wrapper.emitted('submit')).toEqual([
       [{ email: 'alex.vazquez@espam.edu.ec', password: 'password123' }],
     ])
+  })
+})
+
+describe('UserMenu', () => {
+  it('renders avatar initial fallback, opens dropdown, closes on Escape/outside, and emits logout', async () => {
+    const wrapper = mount(UserMenu, {
+      props: { name: 'Alex Vázquez', email: 'alex@espam.edu.ec', profileTo: '/profile' },
+      global: { stubs: globalStubs },
+      attachTo: document.body,
+    })
+
+    const trigger = wrapper.get('button.user-menu__trigger')
+    expect(trigger.text()).toBe('A')
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    await trigger.trigger('click')
+    expect(trigger.attributes('aria-expanded')).toBe('true')
+    expect(wrapper.text()).toContain('Alex Vázquez')
+    expect(wrapper.text()).toContain('alex@espam.edu.ec')
+    expect(wrapper.text()).toContain('Mi perfil')
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    await wrapper.vm.$nextTick()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    await trigger.trigger('click')
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    await wrapper.vm.$nextTick()
+    expect(trigger.attributes('aria-expanded')).toBe('false')
+
+    await trigger.trigger('click')
+    await wrapper.get('button.user-menu__item--danger').trigger('click')
+    expect(wrapper.emitted('logout')).toHaveLength(1)
+    wrapper.unmount()
+  })
+
+  it('renders avatar image when photoUrl is provided', () => {
+    const wrapper = mount(UserMenu, {
+      props: { name: 'Alex', photoUrl: 'https://example.com/avatar.png' },
+      global: { stubs: globalStubs },
+    })
+
+    const img = wrapper.get('img.user-menu__avatar-img')
+    expect(img.attributes('src')).toBe('https://example.com/avatar.png')
   })
 })

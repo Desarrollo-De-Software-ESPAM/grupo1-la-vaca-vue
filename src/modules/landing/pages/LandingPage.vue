@@ -1,9 +1,14 @@
 <script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue'
 import heroIllustration from '@/assets/hero-illustration.webp'
 import { BaseBadge, BaseButton, ProgressBar } from '@/design-system/atoms'
 import { MemberChip } from '@/design-system/molecules'
-import { AppFooter, Navbar } from '@/design-system/organisms'
+import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
+import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
+import { isAuthenticated } from '@/modules/auth/services/auth.service'
+import type { Pool } from '@/modules/pools/models/pool.model'
+import { getPools } from '@/modules/pools/services/pools.service'
 
 defineOptions({ name: 'LandingPage' })
 
@@ -13,6 +18,41 @@ const navLinks: NavbarLink[] = [
   { label: 'Preguntas', to: '#preguntas' },
   { label: 'Proyectos', to: '/pools' },
 ]
+
+const userPools = ref<Pool[]>([])
+const loadingPools = ref(false)
+
+const primaryPool = computed(() => userPools.value[0])
+const secondaryPool = computed(() => userPools.value[1])
+
+function getPoolPercentage(pool: Pool): number {
+  if (pool.goalAmount <= 0) return 0
+  return Math.min(100, Math.round((pool.collectedAmount / pool.goalAmount) * 100))
+}
+
+async function loadAuthenticatedPools(): Promise<void> {
+  if (!isAuthenticated.value) {
+    userPools.value = []
+    return
+  }
+
+  loadingPools.value = true
+  try {
+    userPools.value = await getPools()
+  } catch {
+    userPools.value = []
+  } finally {
+    loadingPools.value = false
+  }
+}
+
+onMounted(() => {
+  void loadAuthenticatedPools()
+})
+
+watch(isAuthenticated, () => {
+  void loadAuthenticatedPools()
+})
 
 const steps = [
   {
@@ -71,15 +111,7 @@ const faqs = [
 
 <template>
   <div class="landing-page">
-    <Navbar
-      brand="La Vaca"
-      brand-to="/"
-      :links="navLinks"
-      secondary-action-label="Ingresar"
-      secondary-action-to="/login"
-      action-label="Crear Vaca"
-      action-to="/pools/new"
-    />
+    <AuthNavbar :links="navLinks" />
 
     <main>
       <section class="landing-hero">
@@ -128,7 +160,67 @@ const faqs = [
               class="landing-visual__art"
             />
 
-            <div class="landing-visual__cards">
+            <div v-if="isAuthenticated" class="landing-visual__cards">
+              <article v-if="loadingPools" class="floating-card floating-card--primary">
+                <p class="floating-card__meta">Cargando tus vacas activas...</p>
+              </article>
+
+              <article v-else-if="!primaryPool" class="floating-card floating-card--primary">
+                <h2 class="floating-card__title">Aún no tienes vacas activas</h2>
+                <p class="floating-card__meta">
+                  Crea tu primera vaca para empezar a llevar cuentas reales con tu grupo.
+                </p>
+                <div class="floating-card__footer">
+                  <RouterLink to="/pools/new">
+                    <BaseButton variant="primary" size="sm">Crear mi primera vaca</BaseButton>
+                  </RouterLink>
+                </div>
+              </article>
+
+              <template v-else>
+                <article class="floating-card floating-card--primary">
+                  <h2 class="floating-card__title">
+                    <span aria-hidden="true">{{ primaryPool.emoji || '🐄' }}</span>
+                    {{ primaryPool.name }}
+                  </h2>
+                  <p class="floating-card__meta tabular-nums">
+                    <strong>${{ primaryPool.collectedAmount }}</strong> de
+                    ${{ primaryPool.goalAmount }} · {{ getPoolPercentage(primaryPool) }}%
+                  </p>
+                  <ProgressBar
+                    :value="primaryPool.collectedAmount"
+                    :max="primaryPool.goalAmount"
+                    :aria-label="`Progreso de ${primaryPool.name}`"
+                  />
+                  <div class="floating-card__footer">
+                    <RouterLink :to="`/pools/${primaryPool.id}`">
+                      <BaseButton variant="outline" size="sm">Ver detalle</BaseButton>
+                    </RouterLink>
+                    <BaseBadge variant="info">
+                      {{ primaryPool.status === 'completed' ? 'Meta cumplida' : 'Activa' }}
+                    </BaseBadge>
+                  </div>
+                </article>
+
+                <article v-if="secondaryPool" class="floating-card floating-card--secondary">
+                  <div class="floating-card__row">
+                    <div>
+                      <h2 class="floating-card__title">
+                        <span aria-hidden="true">{{ secondaryPool.emoji || '🐄' }}</span>
+                        {{ secondaryPool.name }}
+                      </h2>
+                      <p class="floating-card__meta tabular-nums">
+                        <strong>${{ secondaryPool.collectedAmount }}</strong> recaudados ·
+                        {{ secondaryPool.contributionsCount }} aportes
+                      </p>
+                    </div>
+                    <span class="floating-card__star" aria-hidden="true">★</span>
+                  </div>
+                </article>
+              </template>
+            </div>
+
+            <div v-else class="landing-visual__cards">
               <article class="floating-card floating-card--primary">
                 <h2 class="floating-card__title">
                   <span aria-hidden="true">🍕</span> Pizza de viernes de estudio

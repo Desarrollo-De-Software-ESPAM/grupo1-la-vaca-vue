@@ -3,9 +3,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseBadge, BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
-import { AppFooter, Navbar } from '@/design-system/organisms'
+import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
+import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import { logout } from '@/modules/auth/services/auth.service'
 import type { UserProfile } from '../models/profile.model'
 import { getProfile, updateProfile } from '../services/profile.service'
@@ -97,13 +98,7 @@ onMounted(() => {
     subtitle="Administra tu información personal y revisa tu actividad en La Vaca."
   >
     <template #navbar>
-      <Navbar
-        brand="La Vaca"
-        brand-to="/"
-        :links="navLinks"
-        action-label="Cerrar sesión"
-        @action="handleLogout"
-      />
+      <AuthNavbar :links="navLinks" />
     </template>
 
     <template #actions>

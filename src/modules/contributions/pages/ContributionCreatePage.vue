@@ -3,9 +3,10 @@ import { onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
-import { AppFooter, Navbar } from '@/design-system/organisms'
+import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
+import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import type { Pool } from '@/modules/pools/models/pool.model'
 import { getPoolById } from '@/modules/pools/services/pools.service'
 import type { PaymentMethod } from '../models/contribution.model'
@@ -80,15 +81,7 @@ function goBack(): void {
 <template>
   <DashboardLayout>
     <template #navbar>
-      <Navbar
-        brand="La Vaca"
-        brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear Vaca"
-        action-to="/pools/new"
-      />
+      <AuthNavbar :links="navLinks" />
     </template>
 
     <div class="contribution-create-page">

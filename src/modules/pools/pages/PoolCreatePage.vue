@@ -3,9 +3,10 @@ import { reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { BaseButton } from '@/design-system/atoms'
 import { FormField } from '@/design-system/molecules'
-import { AppFooter, Navbar } from '@/design-system/organisms'
+import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
+import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
 import type { GoalCurrency } from '../models/pool.model'
 import { createPool } from '../services/pools.service'
 
@@ -93,15 +94,7 @@ function goBack(): void {
 <template>
   <DashboardLayout>
     <template #navbar>
-      <Navbar
-        brand="La Vaca"
-        brand-to="/"
-        :links="navLinks"
-        secondary-action-label="Ingresar"
-        secondary-action-to="/login"
-        action-label="Crear Vaca"
-        action-to="/pools/new"
-      />
+      <AuthNavbar :links="navLinks" />
     </template>
 
     <div class="pool-create-page">
@@ -120,7 +113,7 @@ function goBack(): void {
         </header>
 
         <form class="pool-create-page__form" novalidate @submit.prevent="handleSubmit">
-          <p v-if="errorMessage" class="pool-create-page__alert" role="alert">
+          <p v-if="errorMessage" class="pool-create-page__alert pool-create-page__full" role="alert">
             {{ errorMessage }}
           </p>
 
@@ -130,15 +123,6 @@ function goBack(): void {
             label="Nombre de la vaca"
             placeholder="Ej. Pizza de viernes de estudio"
             :error="errors.name"
-            required
-          />
-
-          <FormField
-            id="pool-description"
-            v-model="form.description"
-            label="Descripción"
-            placeholder="¿Para qué se juntará el dinero?"
-            :error="errors.description"
             required
           />
 
@@ -171,7 +155,18 @@ function goBack(): void {
             required
           />
 
-          <div class="pool-create-page__actions">
+          <div class="pool-create-page__full">
+            <FormField
+              id="pool-description"
+              v-model="form.description"
+              label="Descripción"
+              placeholder="¿Para qué se juntará el dinero?"
+              :error="errors.description"
+              required
+            />
+          </div>
+
+          <div class="pool-create-page__actions pool-create-page__full">
             <BaseButton variant="outline" type="button" @click="goBack">
               Cancelar
             </BaseButton>
@@ -202,6 +197,7 @@ function goBack(): void {
   gap: var(--space-6);
 
   @include respond-to(md) {
+    max-width: 720px;
     padding-block: var(--space-8);
   }
 
@@ -238,9 +234,19 @@ function goBack(): void {
   }
 
   &__form {
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    grid-template-columns: 1fr;
     gap: var(--space-4);
+
+    @include respond-to(md) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  &__full {
+    @include respond-to(md) {
+      grid-column: 1 / -1;
+    }
   }
 
   &__alert {

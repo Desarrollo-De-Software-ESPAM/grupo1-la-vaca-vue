@@ -1,0 +1,82 @@
+<script setup lang="ts">
+import { useRouter } from 'vue-router'
+import { BaseButton } from '@/design-system/atoms'
+import { Navbar, UserMenu } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { currentUser, logout } from '../services/auth.service'
+
+defineOptions({ name: 'AuthNavbar' })
+
+export interface AuthNavbarProps {
+  links?: NavbarLink[]
+  actionLabel?: string
+  actionTo?: string
+  secondaryActionLabel?: string
+  secondaryActionTo?: string
+}
+
+withDefaults(defineProps<AuthNavbarProps>(), {
+  links: () => [],
+  actionLabel: 'Crear Vaca',
+  actionTo: '/pools/new',
+  secondaryActionLabel: 'Ingresar',
+  secondaryActionTo: '/login',
+})
+
+const router = useRouter()
+
+async function handleLogout(): Promise<void> {
+  await logout()
+  await router.push('/')
+}
+</script>
+
+<template>
+  <Navbar brand="La Vaca" brand-to="/" :links="links">
+    <template #actions>
+      <template v-if="currentUser">
+        <RouterLink v-if="actionLabel && actionTo" :to="actionTo" class="auth-navbar__action">
+          <BaseButton variant="primary" size="sm" block>
+            {{ actionLabel }}
+          </BaseButton>
+        </RouterLink>
+        <UserMenu
+          :name="currentUser.name"
+          :email="currentUser.email"
+          :photo-url="currentUser.photoUrl"
+          profile-to="/profile"
+          @logout="handleLogout"
+        />
+      </template>
+
+      <template v-else>
+        <RouterLink
+          v-if="secondaryActionLabel && secondaryActionTo"
+          :to="secondaryActionTo"
+          class="auth-navbar__action"
+        >
+          <BaseButton variant="outline" size="sm" block>
+            {{ secondaryActionLabel }}
+          </BaseButton>
+        </RouterLink>
+        <RouterLink v-if="actionLabel && actionTo" :to="actionTo" class="auth-navbar__action">
+          <BaseButton variant="primary" size="sm" block>
+            {{ actionLabel }}
+          </BaseButton>
+        </RouterLink>
+      </template>
+    </template>
+  </Navbar>
+</template>
+
+<style scoped lang="scss">
+@use '@/styles/tokens' as *;
+
+.auth-navbar__action {
+  width: 100%;
+
+  @include respond-to(md) {
+    width: auto;
+  }
+}
+</style>
