@@ -11,7 +11,7 @@ import { logout, resendVerification } from '@/modules/auth/services/auth.service
 import { notify } from '@/shared/notifications'
 import AvatarDropzone from '../components/AvatarDropzone.vue'
 import type { UserProfile } from '../models/profile.model'
-import { getProfile, updateProfile, uploadAvatar } from '../services/profile.service'
+import { changePassword, getProfile, updateProfile, uploadAvatar } from '../services/profile.service'
 
 const router = useRouter()
 
@@ -24,10 +24,13 @@ const navLinks: NavbarLink[] = [
 const profile = ref<UserProfile | null>(null)
 const loading = ref(true)
 const saving = ref(false)
+const savingPassword = ref(false)
+const editingPassword = ref(false)
 const uploadingAvatar = ref(false)
 const resendingVerification = ref(false)
 const loadError = ref('')
 const feedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
+const passwordFeedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
 
 const form = reactive({
   firstName: '',
@@ -35,6 +38,80 @@ const form = reactive({
   identificationNumber: '',
   phone: '',
 })
+
+const passwordForm = reactive({
+  currentPassword: '',
+  newPassword: '',
+  confirmPassword: '',
+})
+
+function resetPasswordForm(): void {
+  passwordForm.currentPassword = ''
+  passwordForm.newPassword = ''
+  passwordForm.confirmPassword = ''
+}
+
+function startEditingPassword(): void {
+  passwordFeedback.value = null
+  resetPasswordForm()
+  editingPassword.value = true
+}
+
+function cancelEditingPassword(): void {
+  passwordFeedback.value = null
+  resetPasswordForm()
+  editingPassword.value = false
+}
+
+async function handleChangePassword(): Promise<void> {
+  if (savingPassword.value) return
+  passwordFeedback.value = null
+
+  if (!passwordForm.currentPassword) {
+    passwordFeedback.value = { type: 'error', message: 'Ingresa tu contraseña actual.' }
+    return
+  }
+  if (passwordForm.newPassword.length < 8) {
+    passwordFeedback.value = {
+      type: 'error',
+      message: 'La nueva contraseña debe tener al menos 8 caracteres.',
+    }
+    return
+  }
+  if (passwordForm.newPassword !== passwordForm.confirmPassword) {
+    passwordFeedback.value = {
+      type: 'error',
+      message: 'La confirmación no coincide con la nueva contraseña.',
+    }
+    return
+  }
+  if (passwordForm.currentPassword === passwordForm.newPassword) {
+    passwordFeedback.value = {
+      type: 'error',
+      message: 'La nueva contraseña debe ser diferente a la actual.',
+    }
+    return
+  }
+
+  savingPassword.value = true
+  try {
+    await changePassword({
+      currentPassword: passwordForm.currentPassword,
+      newPassword: passwordForm.newPassword,
+    })
+    resetPasswordForm()
+    editingPassword.value = false
+    passwordFeedback.value = { type: 'success', message: 'Contraseña actualizada correctamente.' }
+    notify('success', 'Contraseña actualizada correctamente.')
+  } catch (err) {
+    passwordFeedback.value = {
+      type: 'error',
+      message: err instanceof Error ? err.message : 'No se pudo actualizar la contraseña.',
+    }
+  } finally {
+    savingPassword.value = false
+  }
+}
 
 async function loadProfile(): Promise<void> {
   loading.value = true
@@ -206,40 +283,44 @@ onMounted(() => {
             {{ feedback.message }}
           </p>
 
-          <FormField
-            id="profile-first-name"
-            v-model="form.firstName"
-            label="Nombres"
-            placeholder="Tus nombres"
-            :disabled="saving"
-            required
-          />
+          <div class="profile-page__row">
+            <FormField
+              id="profile-first-name"
+              v-model="form.firstName"
+              label="Nombres"
+              placeholder="Tus nombres"
+              :disabled="saving"
+              required
+            />
 
-          <FormField
-            id="profile-last-name"
-            v-model="form.lastName"
-            label="Apellidos"
-            placeholder="Tus apellidos"
-            :disabled="saving"
-            required
-          />
+            <FormField
+              id="profile-last-name"
+              v-model="form.lastName"
+              label="Apellidos"
+              placeholder="Tus apellidos"
+              :disabled="saving"
+              required
+            />
+          </div>
 
-          <FormField
-            id="profile-identification"
-            v-model="form.identificationNumber"
-            label="Número de identificación"
-            placeholder="1312345678"
-            :disabled="saving"
-          />
+          <div class="profile-page__row">
+            <FormField
+              id="profile-identification"
+              v-model="form.identificationNumber"
+              label="Número de identificación"
+              placeholder="1312345678"
+              :disabled="saving"
+            />
 
-          <FormField
-            id="profile-phone"
-            v-model="form.phone"
-            type="tel"
-            label="Teléfono"
-            placeholder="+593 99 000 0000"
-            :disabled="saving"
-          />
+            <FormField
+              id="profile-phone"
+              v-model="form.phone"
+              type="tel"
+              label="Teléfono"
+              placeholder="+593 99 000 0000"
+              :disabled="saving"
+            />
+          </div>
 
           <div class="profile-page__form-actions">
             <BaseButton type="submit" variant="primary" :loading="saving">
@@ -247,6 +328,83 @@ onMounted(() => {
             </BaseButton>
           </div>
         </form>
+
+        <div class="profile-page__password-section">
+          <h3 class="profile-page__subsection-title">Contraseña</h3>
+
+          <p
+            v-if="passwordFeedback"
+            class="profile-page__alert"
+            :class="`profile-page__alert--${passwordFeedback.type}`"
+            role="status"
+          >
+            {{ passwordFeedback.message }}
+          </p>
+
+          <div v-if="!editingPassword" class="profile-page__password-preview">
+            <FormField
+              id="profile-password-masked"
+              model-value="••••••••"
+              type="password"
+              label="Contraseña actual"
+              disabled
+            />
+            <BaseButton variant="outline" size="sm" @click="startEditingPassword">
+              Editar contraseña
+            </BaseButton>
+          </div>
+
+          <form v-else class="profile-page__form" novalidate @submit.prevent="handleChangePassword">
+            <FormField
+              id="profile-current-password"
+              v-model="passwordForm.currentPassword"
+              type="password"
+              label="Contraseña actual"
+              placeholder="Ingresa tu contraseña actual"
+              autocomplete="current-password"
+              :disabled="savingPassword"
+              required
+            />
+
+            <div class="profile-page__row">
+              <FormField
+                id="profile-new-password"
+                v-model="passwordForm.newPassword"
+                type="password"
+                label="Nueva contraseña"
+                placeholder="Mínimo 8 caracteres"
+                autocomplete="new-password"
+                :disabled="savingPassword"
+                required
+              />
+
+              <FormField
+                id="profile-confirm-password"
+                v-model="passwordForm.confirmPassword"
+                type="password"
+                label="Confirmar contraseña"
+                placeholder="Repite la nueva contraseña"
+                autocomplete="new-password"
+                :disabled="savingPassword"
+                required
+              />
+            </div>
+
+            <div class="profile-page__form-actions profile-page__password-actions">
+              <BaseButton
+                type="button"
+                variant="outline"
+                :disabled="savingPassword"
+                @click="cancelEditingPassword"
+              >
+                Cancelar
+              </BaseButton>
+              <BaseButton type="submit" variant="primary" :loading="savingPassword">
+                Actualizar contraseña
+              </BaseButton>
+            </div>
+          </form>
+        </div>
       </section>
     </div>
 
@@ -369,6 +527,52 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     gap: var(--space-4);
+  }
+
+  &__row {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-4);
+
+    @include respond-to(sm) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  &__password-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+    padding-top: var(--space-6);
+    border-top: 1px solid var(--color-border);
+  }
+
+  &__subsection-title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__password-preview {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+
+    @include respond-to(sm) {
+      flex-direction: row;
+      align-items: flex-end;
+      gap: var(--space-4);
+
+      > :first-child {
+        flex: 1;
+      }
+    }
+  }
+
+  &__password-actions {
+    flex-wrap: wrap;
+    gap: var(--space-3);
   }
 
   &__form-actions {

@@ -85,6 +85,19 @@ export function getCurrentUser(): User | null {
   return getCurrentSession()?.user ?? null
 }
 
+/**
+ * Updates the cached authenticated user inside the active session and `localStorage`
+ * so reactive UI consumers (such as the navbar avatar) reflect profile changes immediately.
+ */
+export function updateSessionUser(dto: BackendUserDto): void {
+  const session = getCurrentSession()
+  if (!session) return
+  persistSession({
+    ...session,
+    user: mapBackendUser(dto),
+  })
+}
+
 setAccessTokenGetter(() => getCurrentSession()?.token ?? null)
 
 /**

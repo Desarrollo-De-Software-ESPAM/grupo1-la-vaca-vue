@@ -103,4 +103,45 @@ describe('ProfilePage integration', () => {
     await flushPromises()
     expect(wrapper.text()).toContain('Unauthorized')
   })
+
+  it('toggles password editing, validates confirmation mismatch, and updates password', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleUser), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Password updated successfully' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const router = makeRouter()
+    await router.push('/profile')
+    await router.isReady()
+
+    const wrapper = mount(ProfilePage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.get('#profile-password-masked').attributes('disabled')).toBeDefined()
+
+    const editBtn = wrapper.findAll('button').find((b) => b.text().includes('Editar contraseña'))
+    await editBtn?.trigger('click')
+
+    const passwordForm = wrapper.findAll('form')[1]!
+    await wrapper.get('#profile-current-password').setValue('OldPassword123')
+    await wrapper.get('#profile-new-password').setValue('NewPassword456')
+    await wrapper.get('#profile-confirm-password').setValue('Different456')
+    await passwordForm.trigger('submit')
+    expect(wrapper.text()).toContain('La confirmación no coincide con la nueva contraseña.')
+
+    await wrapper.get('#profile-confirm-password').setValue('NewPassword456')
+    await passwordForm.trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Contraseña actualizada correctamente.')
+    expect(wrapper.find('#profile-password-masked').exists()).toBe(true)
+  })
 })
