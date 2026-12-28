@@ -154,6 +154,11 @@ function goToContribute(): void {
   if (!pool.value) return
   router.push(`/pools/${pool.value.id}/contribute`)
 }
+
+function goToEdit(): void {
+  if (!pool.value) return
+  router.push(`/pools/${pool.value.id}/edit`)
+}
 </script>
 
 <template>
@@ -185,6 +190,14 @@ function goToContribute(): void {
         <div class="pool-detail-page__main">
           <PoolSummary :pool="pool">
             <template #actions>
+              <BaseButton
+                v-if="isOwner && pool.status !== 'closed'"
+                variant="outline"
+                size="sm"
+                @click="goToEdit"
+              >
+                Editar
+              </BaseButton>
               <BaseButton variant="primary" size="sm" @click="goToContribute">
                 Registrar aporte
               </BaseButton>

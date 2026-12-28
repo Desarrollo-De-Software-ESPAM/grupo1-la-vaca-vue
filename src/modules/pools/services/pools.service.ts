@@ -7,6 +7,7 @@ import type {
   Pool,
   PoolMember,
   PoolStatus,
+  UpdatePoolDto,
 } from '../models/pool.model'
 
 function mapGoalStatus(
@@ -106,6 +107,21 @@ export async function createPool(dto: CreatePoolDto): Promise<Pool> {
   })
 
   return mapGoalToPool(goal)
+}
+
+/**
+ * Updates an existing pool via `PATCH /api/goals/:id`.
+ */
+export async function updatePool(id: string, dto: UpdatePoolDto): Promise<Pool> {
+  const payload: Record<string, unknown> = {}
+  if (dto.name !== undefined) payload.name = dto.name.trim()
+  if (dto.description !== undefined) payload.description = dto.description.trim()
+  if (dto.goalAmount !== undefined) payload.targetAmount = dto.goalAmount
+  if (dto.deadline !== undefined) payload.deadline = new Date(dto.deadline).toISOString()
+  if (dto.emoji !== undefined) payload.emoji = dto.emoji ? dto.emoji.trim() : null
+
+  const updated = await httpClient.patch<BackendGoalDto>(`/goals/${id}`, payload)
+  return mapGoalToPool(updated)
 }
 
 /**

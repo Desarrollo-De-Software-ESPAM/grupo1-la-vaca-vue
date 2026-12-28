@@ -1,6 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { BackendGoalDto, GoalProgressSummaryDto } from '../../models/pool.model'
-import { addCollectedAmount, createPool, getPoolById, getPools } from '../pools.service'
+import {
+  addCollectedAmount,
+  createPool,
+  getPoolById,
+  getPools,
+  updatePool,
+} from '../pools.service'
 
 const goalOpen: BackendGoalDto = {
   id: 'goal-1',
@@ -139,5 +145,42 @@ describe('pools.service', () => {
     expect(body.status).toBe('open')
 
     expect(() => addCollectedAmount('goal-1', 10)).not.toThrow()
+  })
+
+  it('updates a goal via PATCH /goals/:id with selective fields', async () => {
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...goalOpen, name: 'Editada', emoji: '🎉' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...goalOpen, emoji: null }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const updated = await updatePool('goal-1', {
+      name: '  Editada ',
+      description: ' Desc ',
+      goalAmount: 120,
+      deadline: '2028-01-01',
+      emoji: ' 🎉 ',
+    })
+    expect(updated.emoji).toBe('🎉')
+
+    const [, init] = fetchMock.mock.calls[0]!
+    const body = JSON.parse(String(init?.body)) as Record<string, unknown>
+    expect(body).toMatchObject({
+      name: 'Editada',
+      description: 'Desc',
+      targetAmount: 120,
+      emoji: '🎉',
+    })
+
+    const cleared = await updatePool('goal-1', { emoji: null })
+    expect(cleared.emoji).toBe('🐄')
   })
 })

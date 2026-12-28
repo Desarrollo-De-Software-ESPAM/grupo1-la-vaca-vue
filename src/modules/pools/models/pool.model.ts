@@ -74,6 +74,14 @@ export interface CreatePoolDto {
   emoji?: string
 }
 
+export interface UpdatePoolDto {
+  name?: string
+  description?: string
+  goalAmount?: number
+  deadline?: string
+  emoji?: string | null
+}
+
 /**
  * Response returned by `POST /api/goals/join`.
  */

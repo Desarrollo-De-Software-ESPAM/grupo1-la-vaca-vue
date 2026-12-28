@@ -11,6 +11,7 @@ import EmojiPicker from '../components/EmojiPicker.vue'
 import PoolListPage from '../pages/PoolListPage.vue'
 import PoolDetailPage from '../pages/PoolDetailPage.vue'
 import PoolCreatePage from '../pages/PoolCreatePage.vue'
+import PoolEditPage from '../pages/PoolEditPage.vue'
 import PoolJoinPage from '../pages/PoolJoinPage.vue'
 
 const sampleGoal: BackendGoalDto = {
@@ -908,5 +909,175 @@ describe('Pools pages integration', () => {
     expect(wrapper.find('[role="dialog"]').exists()).toBe(false)
 
     wrapper.unmount()
+  })
+
+  it('PoolEditPage validates minimum collected amount, updates a pool, and blocks non-owners', async () => {
+    const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
+    await logout()
+    clearNotifications()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-owner',
+        user: {
+          id: sampleGoal.userId,
+          name: 'Owner User',
+          firstName: 'Owner',
+          lastName: 'User',
+          identificationNumber: '123456',
+          email: 'owner@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...sampleGoal, emoji: '🍕' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 30,
+            remainingAmount: 20,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}/edit`)
+    await router.isReady()
+
+    const wrapper = mount(PoolEditPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Editar vaca')
+
+    await wrapper.get('#edit-pool-goal').setValue('20')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('no puede ser menor a lo ya recaudado')
+
+    await wrapper.get('#edit-pool-name').setValue('')
+    await wrapper.get('#edit-pool-description').setValue('')
+    await wrapper.get('#edit-pool-goal').setValue('0')
+    await wrapper.get('#edit-pool-deadline').setValue('')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('Ingresa un nombre')
+    expect(wrapper.text()).toContain('Describe brevemente')
+    expect(wrapper.text()).toContain('mayor a 0')
+    expect(wrapper.text()).toContain('Selecciona una fecha límite')
+
+    await wrapper.get('#edit-pool-name').setValue('ab')
+    await wrapper.get('#edit-pool-deadline').setValue('2020-01-01')
+    await wrapper.get('form').trigger('submit')
+    expect(wrapper.text()).toContain('al menos 3 caracteres')
+    expect(wrapper.text()).toContain('debe ser futura')
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ message: 'Update failed' }), {
+          status: 500,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...sampleGoal, name: 'Pizza editada', targetAmount: 80 }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+    await wrapper.get('#edit-pool-name').setValue('Pizza editada')
+    await wrapper.get('#edit-pool-description').setValue('Descripción actualizada')
+    await wrapper.get('#edit-pool-goal').setValue('80')
+    await wrapper.get('#edit-pool-deadline').setValue('2028-06-01')
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+    expect(wrapper.text()).toContain('Update failed')
+
+    await wrapper.get('form').trigger('submit')
+    await flushPromises()
+
+    expect(router.currentRoute.value.path).toBe(`/pools/${sampleGoal.id}`)
+    expect(notifications.value.some((n) => n.message.includes('actualizada'))).toBe(true)
+
+    fetchMock.mockResolvedValueOnce(
+      new Response(JSON.stringify({ message: 'Not found' }), {
+        status: 404,
+        headers: { 'content-type': 'application/json' },
+      }),
+    )
+    const missingEditRouter = makeRouter()
+    await missingEditRouter.push('/pools/missing-id/edit')
+    await missingEditRouter.isReady()
+    const missingEditWrapper = mount(PoolEditPage, { global: { plugins: [missingEditRouter] } })
+    await flushPromises()
+    expect(missingEditWrapper.text()).toContain('Vaca no encontrada')
+    await missingEditWrapper.findAll('button').find((b) => b.text().includes('Ir a mis vacas'))?.trigger('click')
+    await flushPromises()
+    expect(missingEditRouter.currentRoute.value.path).toBe('/pools')
+
+    await logout()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-outsider',
+        user: {
+          id: 'outsider-id',
+          name: 'Outsider',
+          firstName: 'Out',
+          lastName: 'Sider',
+          identificationNumber: '999999',
+          email: 'out@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+
+    const blockedRouter = makeRouter()
+    await blockedRouter.push(`/pools/${sampleGoal.id}/edit`)
+    await blockedRouter.isReady()
+    const blockedWrapper = mount(PoolEditPage, { global: { plugins: [blockedRouter] } })
+    await flushPromises()
+    expect(blockedWrapper.text()).toContain('No puedes editar esta vaca')
+
+    await logout()
+    clearNotifications()
   })
 })
