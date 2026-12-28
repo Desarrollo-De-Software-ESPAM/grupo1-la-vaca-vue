@@ -1,0 +1,310 @@
+<script setup lang="ts">
+import { onMounted, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { BaseBadge, BaseButton } from '@/design-system/atoms'
+import { FormField } from '@/design-system/molecules'
+import { Navbar } from '@/design-system/organisms'
+import type { NavbarLink } from '@/design-system/organisms'
+import { DashboardLayout } from '@/design-system/templates'
+import { logout } from '@/modules/auth/services/auth.service'
+import type { UserProfile } from '../models/profile.model'
+import { getProfile, updateProfile } from '../services/profile.service'
+
+const router = useRouter()
+
+const navLinks: NavbarLink[] = [
+  { label: 'Iniciar sesión', to: '/login' },
+  { label: 'Registro', to: '/register' },
+  { label: 'Perfil', to: '/profile' },
+]
+
+const profile = ref<UserProfile | null>(null)
+const loading = ref(true)
+const saving = ref(false)
+const feedback = ref<{ type: 'success' | 'error'; message: string } | null>(null)
+
+const form = reactive({
+  name: '',
+  phone: '',
+  bio: '',
+})
+
+async function loadProfile(): Promise<void> {
+  loading.value = true
+  try {
+    const data = await getProfile()
+    profile.value = data
+    form.name = data.name
+    form.phone = data.phone ?? ''
+    form.bio = data.bio ?? ''
+  } finally {
+    loading.value = false
+  }
+}
+
+async function handleSave(): Promise<void> {
+  saving.value = true
+  feedback.value = null
+
+  try {
+    const updated = await updateProfile({
+      name: form.name,
+      phone: form.phone,
+      bio: form.bio,
+    })
+    profile.value = updated
+    feedback.value = { type: 'success', message: 'Perfil actualizado correctamente.' }
+  } catch (err) {
+    feedback.value = {
+      type: 'error',
+      message: err instanceof Error ? err.message : 'No se pudo actualizar el perfil.',
+    }
+  } finally {
+    saving.value = false
+  }
+}
+
+async function handleLogout(): Promise<void> {
+  await logout()
+  await router.push('/login')
+}
+
+onMounted(() => {
+  void loadProfile()
+})
+</script>
+
+<template>
+  <DashboardLayout
+    title="Mi perfil"
+    subtitle="Administra tu información personal y revisa tu actividad en La Vaca."
+  >
+    <template #navbar>
+      <Navbar brand="La Vaca" brand-to="/profile" :links="navLinks" action-label="Cerrar sesión" @action="handleLogout" />
+    </template>
+
+    <template #actions>
+      <BaseButton variant="outline" size="sm" @click="handleLogout">
+        Cerrar sesión
+      </BaseButton>
+    </template>
+
+    <div v-if="loading" class="profile-page__loading">
+      Cargando perfil...
+    </div>
+
+    <div v-else-if="profile" class="profile-page__grid">
+      <section class="profile-page__card">
+        <div class="profile-page__summary">
+          <div class="profile-page__avatar" aria-hidden="true">
+            {{ profile.name.charAt(0).toUpperCase() }}
+          </div>
+          <div class="profile-page__identity">
+            <h2 class="profile-page__name">{{ profile.name }}</h2>
+            <p class="profile-page__email">{{ profile.email }}</p>
+            <BaseBadge :variant="profile.role === 'organizer' ? 'warning' : 'info'">
+              {{ profile.role === 'organizer' ? 'Organizador' : 'Participante' }}
+            </BaseBadge>
+          </div>
+        </div>
+
+        <dl class="profile-page__stats">
+          <div class="profile-page__stat">
+            <dt class="profile-page__stat-label">Vacas activas</dt>
+            <dd class="profile-page__stat-value tabular-nums">{{ profile.activePoolsCount }}</dd>
+          </div>
+          <div class="profile-page__stat">
+            <dt class="profile-page__stat-label">Total aportado</dt>
+            <dd class="profile-page__stat-value tabular-nums">${{ profile.totalContributed }}</dd>
+          </div>
+        </dl>
+      </section>
+
+      <section class="profile-page__card">
+        <h2 class="profile-page__section-title">Editar información</h2>
+
+        <form class="profile-page__form" novalidate @submit.prevent="handleSave">
+          <p
+            v-if="feedback"
+            class="profile-page__alert"
+            :class="`profile-page__alert--${feedback.type}`"
+            role="status"
+          >
+            {{ feedback.message }}
+          </p>
+
+          <FormField
+            id="profile-name"
+            v-model="form.name"
+            label="Nombre completo"
+            placeholder="Tu nombre"
+            :disabled="saving"
+            required
+          />
+
+          <FormField
+            id="profile-phone"
+            v-model="form.phone"
+            type="tel"
+            label="Teléfono"
+            placeholder="+593 99 000 0000"
+            :disabled="saving"
+          />
+
+          <FormField
+            id="profile-bio"
+            v-model="form.bio"
+            label="Biografía"
+            placeholder="Cuéntanos brevemente sobre ti"
+            :disabled="saving"
+          />
+
+          <div class="profile-page__form-actions">
+            <BaseButton type="submit" variant="primary" :loading="saving">
+              Guardar cambios
+            </BaseButton>
+          </div>
+        </form>
+      </section>
+    </div>
+  </DashboardLayout>
+</template>
+
+<style scoped lang="scss">
+@use '../../../styles/tokens' as *;
+
+.profile-page {
+  &__loading {
+    padding: var(--space-8);
+    text-align: center;
+    color: var(--color-text-secondary);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+  }
+
+  &__grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--space-6);
+
+    @include respond-to(lg) {
+      grid-template-columns: minmax(280px, 360px) 1fr;
+      align-items: start;
+    }
+  }
+
+  &__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-6);
+    padding: var(--space-6);
+    background-color: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+  }
+
+  &__summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+  }
+
+  &__avatar {
+    width: 64px;
+    height: 64px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--radius-full);
+    background-color: var(--color-primary-soft);
+    color: var(--color-text-on-primary);
+    font-size: var(--font-size-2xl);
+    font-weight: var(--font-weight-extrabold);
+  }
+
+  &__identity {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  &__name {
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__email {
+    font-size: var(--font-size-sm);
+    color: var(--color-text-secondary);
+    word-break: break-word;
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+    border-top: 1px solid var(--color-border);
+    margin: 0;
+  }
+
+  &__stat {
+    padding: var(--space-3);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-subtle);
+  }
+
+  &__stat-label {
+    font-size: var(--font-size-xs);
+    color: var(--color-text-muted);
+  }
+
+  &__stat-value {
+    margin: var(--space-1) 0 0;
+    font-size: var(--font-size-xl);
+    font-weight: var(--font-weight-extrabold);
+    color: var(--color-text);
+  }
+
+  &__section-title {
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-4);
+  }
+
+  &__form-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-2);
+  }
+
+  &__alert {
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-medium);
+
+    &--success {
+      background-color: var(--color-success-soft);
+      color: var(--color-success);
+    }
+
+    &--error {
+      background-color: var(--color-danger-soft);
+      color: var(--color-danger);
+    }
+  }
+}
+</style>

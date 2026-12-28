@@ -18,8 +18,8 @@ src/
 ├── design-system/     # Sistema de diseño propio (Atomic Design)
 │   ├── atoms/         # BaseButton, BaseInput, BaseLabel, BaseBadge, ProgressBar, BaseChip
 │   ├── molecules/     # FormField, VacaProgress, MemberChip
-│   ├── organisms/     # (En progreso) Navbar, VacaCard, VacaList, LoginForm
-│   └── templates/     # (En progreso) AuthLayout, DashboardLayout
+│   ├── organisms/     # Navbar, PoolCard, PoolList, LoginForm
+│   └── templates/     # AuthLayout, DashboardLayout
 ├── modules/           # Screaming Architecture por dominio (auth, pools, contributions, profile)
 └── core/              # Configuración global, rutas y conexión con API
 ```
@@ -29,7 +29,7 @@ src/
 | Integrante | Cuenta GitHub | Responsabilidad |
 |---|---|---|
 | Geovanny Francisco Ríos Rodríguez | `riroguez-espam` | Base de estilos SCSS (`tokens`, `reset`, `utilities`), Átomos (`BaseButton`, `BaseInput`, `BaseLabel`, `BaseBadge`, `ProgressBar`, `BaseChip`), Moléculas (`FormField`, `VacaProgress`, `MemberChip`), Módulos `pools` y `contributions` |
-| Compañero de equipo | *(por asignar)* | Organismos (`Navbar`, `VacaCard`, `VacaList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `profile` |
+| Alex Vázquez | `winnova2026EC` | Organismos (`Navbar`, `PoolCard`, `PoolList`, `LoginForm`), Plantillas (`AuthLayout`, `DashboardLayout`), Módulos `auth` y `profile` |
 
 ## Módulos y Pantallas
 
@@ -39,8 +39,11 @@ src/
   - `PoolDetailPage` (`/pools/:id`) — Detalle de vaca y aportes recientes
 - `contributions` ✅:
   - `ContributionCreatePage` (`/pools/:id/contribute`) — Registrar aporte
-- `auth` *(pendiente)*: Inicio de sesión y registro
-- `profile` *(pendiente)*: Datos y configuración de usuario
+- `auth` ✅:
+  - `LoginPage` (`/login`) — Inicio de sesión
+  - `RegisterPage` (`/register`) — Registro de usuario
+- `profile` ✅:
+  - `ProfilePage` (`/profile`) — Perfil y edición de datos del usuario
 
 ## Comandos de Desarrollo
 
