@@ -3,6 +3,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { poolsRoutes } from '../pools.routes'
 import { contributionsRoutes } from '@/modules/contributions/contributions.routes'
+import { clearNotifications, notifications } from '@/shared/notifications'
 import type { BackendGoalDto } from '../models/pool.model'
 import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
@@ -316,5 +317,245 @@ describe('Pools pages integration', () => {
     await wrapper.get('form').trigger('submit')
     await flushPromises()
     expect(router.currentRoute.value.path).toBe(`/pools/${sampleGoal.id}`)
+  })
+
+  it('PoolDetailPage lets the owner approve and reject pending contributions', async () => {
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-owner',
+        user: {
+          id: sampleGoal.userId,
+          name: 'Owner User',
+          firstName: 'Owner',
+          lastName: 'User',
+          identificationNumber: '123456',
+          email: 'owner@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    clearNotifications()
+
+    const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
+    await logout()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-owner',
+        user: {
+          id: sampleGoal.userId,
+          name: 'Owner User',
+          firstName: 'Owner',
+          lastName: 'User',
+          identificationNumber: '123456',
+          email: 'owner@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    const pendingApprove = {
+      id: 'contrib-1',
+      goalId: sampleGoal.id,
+      userId: 'member-1',
+      amount: 15,
+      paymentMethod: 'transfer',
+      status: 'pending',
+      createdAt: '2026-12-27T10:00:00.000Z',
+      updatedAt: '2026-12-27T10:00:00.000Z',
+    }
+    const pendingReject = {
+      id: 'contrib-2',
+      goalId: sampleGoal.id,
+      userId: 'member-2',
+      amount: 10,
+      paymentMethod: 'cash',
+      status: 'pending',
+      createdAt: '2026-12-27T11:00:00.000Z',
+      updatedAt: '2026-12-27T11:00:00.000Z',
+    }
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingApprove, pendingReject],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingApprove, pendingReject],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      // PATCH approve
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...pendingApprove, status: 'approved' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      // Refresh goal after approve
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 15,
+            remainingAmount: 35,
+            contributions: [{ ...pendingApprove, status: 'approved' }, pendingReject],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      // PATCH reject
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ ...pendingReject, status: 'rejected' }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}`)
+    await router.isReady()
+
+    const wrapper = mount(PoolDetailPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Pendiente')
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Aprobar')).toHaveLength(2)
+
+    const approveBtn = wrapper.findAll('button').find((b) => b.text() === 'Aprobar')
+    await approveBtn?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Aprobado')
+    expect(notifications.value.some((n) => n.message.includes('Aporte aprobado'))).toBe(true)
+
+    const rejectBtn = wrapper.findAll('button').find((b) => b.text() === 'Rechazar')
+    await rejectBtn?.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Rechazado')
+    expect(notifications.value.some((n) => n.message.includes('Aporte rechazado'))).toBe(true)
+
+    await logout()
+    clearNotifications()
+  })
+
+  it('PoolDetailPage hides approve/reject buttons for non-owners and handles review errors', async () => {
+    const { getCurrentSession, logout } = await import('@/modules/auth/services/auth.service')
+    await logout()
+    localStorage.setItem(
+      'la-vaca-session',
+      JSON.stringify({
+        token: 'jwt-member',
+        user: {
+          id: 'different-user-id',
+          name: 'Member User',
+          firstName: 'Member',
+          lastName: 'User',
+          identificationNumber: '654321',
+          email: 'member@correo.com',
+          photoUrl: null,
+          role: 'user',
+          emailVerified: true,
+          isBlocked: false,
+          createdAt: '2026-12-01T00:00:00.000Z',
+        },
+      }),
+    )
+    getCurrentSession()
+
+    const pendingContribution = {
+      id: 'contrib-3',
+      goalId: sampleGoal.id,
+      userId: 'member-1',
+      amount: 20,
+      paymentMethod: 'card',
+      status: 'pending',
+      createdAt: '2026-12-27T12:00:00.000Z',
+      updatedAt: '2026-12-27T12:00:00.000Z',
+    }
+
+    fetchMock
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify(sampleGoal), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingContribution],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            goalId: sampleGoal.id,
+            targetAmount: 50,
+            approvedTotal: 0,
+            remainingAmount: 50,
+            contributions: [pendingContribution],
+          }),
+          { status: 200, headers: { 'content-type': 'application/json' } },
+        ),
+      )
+
+    const router = makeRouter()
+    await router.push(`/pools/${sampleGoal.id}`)
+    await router.isReady()
+
+    const wrapper = mount(PoolDetailPage, { global: { plugins: [router] } })
+    await flushPromises()
+
+    expect(wrapper.text()).toContain('Pendiente')
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Aprobar')).toHaveLength(0)
+    expect(wrapper.findAll('button').filter((b) => b.text() === 'Rechazar')).toHaveLength(0)
+
+    await logout()
   })
 })

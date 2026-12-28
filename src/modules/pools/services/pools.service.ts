@@ -28,6 +28,8 @@ function mapGoalToPool(goal: BackendGoalDto, summary?: GoalProgressSummaryDto): 
 
   return {
     id: goal.id,
+    ownerId: goal.userId,
+    inviteCode: goal.inviteCode,
     name: goal.name,
     description: goal.description ?? '',
     goalAmount: targetAmount,

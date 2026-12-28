@@ -16,6 +16,7 @@ export interface BackendGoalDto {
   currency: GoalCurrency
   deadline: string
   status: BackendGoalStatus
+  inviteCode?: string
   createdAt: string
   updatedAt: string
 }
@@ -34,6 +35,10 @@ export interface GoalProgressSummaryDto {
 export interface Pool {
   /** Unique pool identifier (UUID from backend) */
   id: string
+  /** Creator user UUID from backend */
+  ownerId?: string
+  /** Unique shareable invite code from backend */
+  inviteCode?: string
   /** Pool display name */
   name: string
   /** Short description of the pool purpose */

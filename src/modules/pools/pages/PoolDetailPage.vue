@@ -1,14 +1,23 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BaseButton } from '@/design-system/atoms'
-import { MemberChip } from '@/design-system/molecules'
+import { BaseBadge, BaseButton } from '@/design-system/atoms'
+import type { BaseBadgeProps } from '@/design-system/atoms/BaseBadge.vue'
 import { AppFooter } from '@/design-system/organisms'
 import type { NavbarLink } from '@/design-system/organisms'
 import { DashboardLayout } from '@/design-system/templates'
 import AuthNavbar from '@/modules/auth/components/AuthNavbar.vue'
-import type { Contribution } from '@/modules/contributions/models/contribution.model'
-import { getContributionsByPool } from '@/modules/contributions/services/contributions.service'
+import { currentUser } from '@/modules/auth/services/auth.service'
+import type {
+  Contribution,
+  ContributionStatus,
+} from '@/modules/contributions/models/contribution.model'
+import {
+  approveContribution,
+  getContributionsByPool,
+  rejectContribution,
+} from '@/modules/contributions/services/contributions.service'
+import { notify } from '@/shared/notifications'
 import PoolInviteActions from '../components/PoolInviteActions.vue'
 import PoolSummary from '../components/PoolSummary.vue'
 import type { Pool } from '../models/pool.model'
@@ -23,10 +32,24 @@ const navLinks: NavbarLink[] = [
   { label: 'Perfil', to: '/profile' },
 ]
 
+const STATUS_BADGE_MAP: Record<
+  ContributionStatus,
+  { label: string; variant: NonNullable<BaseBadgeProps['variant']> }
+> = {
+  pending: { label: 'Pendiente', variant: 'warning' },
+  approved: { label: 'Aprobado', variant: 'success' },
+  rejected: { label: 'Rechazado', variant: 'neutral' },
+}
+
 const pool = ref<Pool | undefined>(undefined)
 const contributions = ref<Contribution[]>([])
 const loading = ref(true)
 const errorMessage = ref('')
+const reviewingId = ref<string | null>(null)
+
+const isOwner = computed(() =>
+  Boolean(pool.value?.ownerId && currentUser.value?.id === pool.value.ownerId),
+)
 
 onMounted(async () => {
   const poolId = String(route.params.id ?? '')
@@ -42,6 +65,51 @@ onMounted(async () => {
     loading.value = false
   }
 })
+
+function formatAmount(amount: number): string {
+  return new Intl.NumberFormat('es-CO', {
+    style: 'currency',
+    currency: pool.value?.currency === 'EUR' ? 'EUR' : 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
+
+function getStatusBadge(status: ContributionStatus) {
+  return STATUS_BADGE_MAP[status]
+}
+
+async function handleReview(contributionId: string, action: 'approve' | 'reject'): Promise<void> {
+  if (reviewingId.value !== null || !pool.value) return
+  reviewingId.value = contributionId
+
+  try {
+    const updated =
+      action === 'approve'
+        ? await approveContribution(contributionId)
+        : await rejectContribution(contributionId)
+
+    contributions.value = contributions.value.map((item) =>
+      item.id === contributionId ? updated : item,
+    )
+
+    if (action === 'approve') {
+      const refreshed = await getPoolById(pool.value.id)
+      if (refreshed) {
+        pool.value = refreshed
+      }
+      notify('success', 'Aporte aprobado correctamente.')
+    } else {
+      notify('info', 'Aporte rechazado.')
+    }
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'No se pudo actualizar el estado del aporte.'
+    notify('error', message)
+  } finally {
+    reviewingId.value = null
+  }
+}
 
 function goBack(): void {
   router.push('/pools')
@@ -96,9 +164,42 @@ function goToContribute(): void {
             Aún no hay aportes registrados en esta vaca.
           </p>
 
-          <ul v-else class="pool-detail-page__chips">
-            <li v-for="item in contributions" :key="item.id">
-              <MemberChip :name="item.contributorName" :amount="item.amount" />
+          <ul v-else class="pool-detail-page__list">
+            <li
+              v-for="item in contributions"
+              :key="item.id"
+              class="pool-detail-page__item"
+            >
+              <div class="pool-detail-page__item-info">
+                <span class="pool-detail-page__item-name">{{ item.contributorName }}</span>
+                <span class="pool-detail-page__item-amount">{{ formatAmount(item.amount) }}</span>
+                <BaseBadge :variant="getStatusBadge(item.status).variant">
+                  {{ getStatusBadge(item.status).label }}
+                </BaseBadge>
+              </div>
+
+              <div
+                v-if="isOwner && item.status === 'pending'"
+                class="pool-detail-page__item-actions"
+              >
+                <BaseButton
+                  variant="primary"
+                  size="sm"
+                  :loading="reviewingId === item.id"
+                  :disabled="reviewingId !== null"
+                  @click="handleReview(item.id, 'approve')"
+                >
+                  Aprobar
+                </BaseButton>
+                <BaseButton
+                  variant="outline"
+                  size="sm"
+                  :disabled="reviewingId !== null"
+                  @click="handleReview(item.id, 'reject')"
+                >
+                  Rechazar
+                </BaseButton>
+              </div>
             </li>
           </ul>
         </section>
@@ -168,10 +269,56 @@ function goToContribute(): void {
     color: var(--color-text);
   }
 
-  &__chips {
+  &__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+
+  &__item {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-subtle);
+  }
+
+  &__item-info {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-3);
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  &__item-name {
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-text);
+  }
+
+  &__item-amount {
+    font-weight: var(--font-weight-bold);
+    color: var(--color-text);
+  }
+
+  &__item-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+}
+
+@media (min-width: 640px) {
+  .pool-detail-page {
+    &__item {
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+    }
   }
 }
 </style>
